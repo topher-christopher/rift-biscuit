@@ -1,0 +1,239 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html,
+  body,
+  #root {
+    min-height: 100%;
+  }
+  body {
+    @apply bg-ink-900 text-paper-100 antialiased;
+    -webkit-tap-highlight-color: transparent;
+    overscroll-behavior-y: none;
+    font-feature-settings: 'tnum' 1;
+  }
+  button {
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  input,
+  textarea,
+  select {
+    /* 16px minimum stops iOS Safari from zooming on focus */
+    font-size: 16px;
+  }
+  :focus-visible {
+    @apply outline outline-2 outline-offset-2 outline-frost-300;
+  }
+}
+
+@layer components {
+  .card {
+    @apply rounded-3xl border border-ink-700/70 bg-ink-850;
+  }
+  .chip {
+    @apply inline-flex min-h-[32px] items-center gap-1.5 rounded-full border px-3 text-[13px] font-medium;
+  }
+  .btn {
+    @apply inline-flex min-h-[44px] items-center justify-center gap-2 rounded-2xl px-4 text-[15px] font-semibold transition-colors active:scale-[0.98] disabled:opacity-40;
+  }
+  .btn-primary {
+    @apply btn bg-frost-200 text-ink-950 active:bg-frost-100;
+  }
+  .btn-quiet {
+    @apply btn border border-ink-600 bg-ink-800 text-paper-100 active:bg-ink-750;
+  }
+  .btn-ghost {
+    @apply btn text-paper-300 active:bg-ink-800;
+  }
+  .label {
+    @apply text-[11px] font-semibold uppercase tracking-[0.08em] text-paper-400;
+  }
+  .field {
+    @apply w-full rounded-2xl border border-ink-600 bg-ink-900 px-4 py-3 text-paper-50 placeholder:text-paper-500 focus:border-frost-400 focus:outline-none;
+  }
+  .seg {
+    @apply flex rounded-2xl border border-ink-600 bg-ink-900 p-1;
+  }
+  .seg > button {
+    @apply min-h-[40px] flex-1 rounded-xl px-2 text-[13px] font-semibold text-paper-400 transition-colors;
+  }
+  .seg > button[aria-pressed='true'] {
+    @apply bg-ink-700 text-paper-50;
+  }
+}
+
+@layer utilities {
+  .pt-safe {
+    padding-top: env(safe-area-inset-top);
+  }
+  .pb-safe {
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .bottom-safe-nav {
+    bottom: calc(env(safe-area-inset-bottom) + 76px);
+  }
+  .scroll-pad {
+    padding-bottom: calc(env(safe-area-inset-bottom) + 112px);
+  }
+  .no-scrollbar {
+    scrollbar-width: none;
+  }
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/* ------------------------------------------------------------------
+   Calm motion. Everything here is slow (≥ 4s loops), low-contrast and
+   decorative — never flashing, never a call to action. All of it is off
+   for anyone who prefers reduced motion.
+   ------------------------------------------------------------------ */
+@media (prefers-reduced-motion: no-preference) {
+  .sheet-enter {
+    animation: sheet-up 260ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .fade-enter {
+    animation: fade-in 200ms ease-out;
+  }
+  /* Cards settle in once, gently staggered */
+  .rise-in {
+    animation: rise-in 420ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+    animation-delay: calc(var(--i, 0) * 45ms);
+  }
+  /* Steam drifting off the Warming Tray */
+  .steam path {
+    animation: steam 7s ease-in-out infinite;
+    transform-box: fill-box;
+  }
+  .steam path:nth-child(2) {
+    animation-delay: -2.4s;
+    animation-duration: 8.5s;
+  }
+  .steam path:nth-child(3) {
+    animation-delay: -4.8s;
+    animation-duration: 9.5s;
+  }
+  /* The mood marker breathes */
+  .mood-pulse::after {
+    content: '';
+    position: absolute;
+    inset: -5px;
+    border-radius: 9999px;
+    border: 2px solid currentColor;
+    animation: breathe 4.5s ease-in-out infinite;
+  }
+  /* Blue Ribbon pills catch the light every few seconds */
+  .ribbon-sheen {
+    background-image: linear-gradient(110deg, transparent 35%, rgba(228, 235, 253, 0.2) 50%, transparent 65%);
+    background-size: 250% 100%;
+    background-repeat: no-repeat;
+    animation: sheen 7s ease-in-out infinite;
+  }
+  /* Doneness marker slides to its spot once */
+  .gauge-in {
+    animation: gauge-in 900ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+  .float-slow {
+    animation: float 6s ease-in-out infinite;
+  }
+  /* "Secured the Biscuit" golden crumbs */
+  .crumb {
+    animation: crumb 950ms cubic-bezier(0.2, 0.7, 0.3, 1) forwards;
+  }
+}
+
+@keyframes sheet-up {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes steam {
+  0% {
+    opacity: 0;
+    transform: translateY(6px) scaleY(0.9);
+  }
+  35% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-14px) scaleY(1.1);
+  }
+}
+
+@keyframes breathe {
+  0%,
+  100% {
+    opacity: 0;
+    transform: scale(0.7);
+  }
+  50% {
+    opacity: 0.35;
+    transform: scale(1.15);
+  }
+}
+
+@keyframes sheen {
+  0%,
+  70% {
+    background-position: 160% 0;
+  }
+  100% {
+    background-position: -60% 0;
+  }
+}
+
+@keyframes gauge-in {
+  from {
+    left: 0;
+    opacity: 0;
+  }
+}
+
+@keyframes float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-3px);
+  }
+}
+
+@keyframes crumb {
+  0% {
+    opacity: 1;
+    transform: translate(0, 0) rotate(45deg) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--dx), var(--dy)) rotate(225deg) scale(0.6);
+  }
+}

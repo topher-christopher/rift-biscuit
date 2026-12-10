@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- Risk It for the Biscuit: a golden fluted biscuit with a bite taken out, on matte charcoal. -->
+  <defs>
+    <mask id="bite">
+      <rect width="64" height="64" fill="#fff"/>
+      <circle cx="51.1" cy="21.0" r="5.2" fill="#000"/>
+      <circle cx="46.7" cy="15.6" r="5.6" fill="#000"/>
+      <circle cx="40.9" cy="11.9" r="5.2" fill="#000"/>
+    </mask>
+    <mask id="bite-face">
+      <rect width="64" height="64" fill="#fff"/>
+      <circle cx="51.1" cy="21.0" r="7.2" fill="#000"/>
+      <circle cx="46.7" cy="15.6" r="7.6" fill="#000"/>
+      <circle cx="40.9" cy="11.9" r="7.2" fill="#000"/>
+    </mask>
+  </defs>
+  <rect width="64" height="64" rx="14" fill="#141618"/>
+  <g fill="#b8893f" mask="url(#bite)">
+    <circle cx="32" cy="32" r="19.6"/>
+    <circle cx="51.30" cy="32.00" r="2.1"/>
+    <circle cx="50.52" cy="37.44" r="2.1"/>
+    <circle cx="48.24" cy="42.43" r="2.1"/>
+    <circle cx="44.64" cy="46.59" r="2.1"/>
+    <circle cx="40.02" cy="49.56" r="2.1"/>
+    <circle cx="34.75" cy="51.10" r="2.1"/>
+    <circle cx="29.25" cy="51.10" r="2.1"/>
+    <circle cx="23.98" cy="49.56" r="2.1"/>
+    <circle cx="19.36" cy="46.59" r="2.1"/>
+    <circle cx="15.76" cy="42.43" r="2.1"/>
+    <circle cx="13.48" cy="37.44" r="2.1"/>
+    <circle cx="12.70" cy="32.00" r="2.1"/>
+    <circle cx="13.48" cy="26.56" r="2.1"/>
+    <circle cx="15.76" cy="21.57" r="2.1"/>
+    <circle cx="19.36" cy="17.41" r="2.1"/>
+    <circle cx="23.98" cy="14.44" r="2.1"/>
+    <circle cx="29.25" cy="12.90" r="2.1"/>
+    <circle cx="34.75" cy="12.90" r="2.1"/>
+    <circle cx="40.02" cy="14.44" r="2.1"/>
+    <circle cx="44.64" cy="17.41" r="2.1"/>
+    <circle cx="48.24" cy="21.57" r="2.1"/>
+    <circle cx="50.52" cy="26.56" r="2.1"/>
+  </g>
+  <g mask="url(#bite-face)">
+    <circle cx="32" cy="32" r="17.4" fill="#dcb262"/>
+    <circle cx="32" cy="32" r="12.2" fill="none" stroke="#c99a4b" stroke-width="1.1"/>
+  </g>
+  <g fill="#8a6430">
+    <circle cx="25.5" cy="25.5" r="1.7"/>
+    <circle cx="37" cy="26" r="1.7"/>
+    <circle cx="32" cy="32.5" r="1.7"/>
+    <circle cx="24.5" cy="38.5" r="1.7"/>
+    <circle cx="38.5" cy="38" r="1.7"/>
+  </g>
+  <g fill="#b8893f">
+    <circle cx="55.2" cy="11.4" r="1.5"/>
+    <circle cx="58.4" cy="16.6" r="1"/>
+  </g>
+</svg>

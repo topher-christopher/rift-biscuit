@@ -1,0 +1,37 @@
+{
+  "name": "rift-biscuit",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Risk it for the Biscuit — calm, Buffett-style entry-price finder for stocks and crypto.",
+  "type": "module",
+  "engines": {
+    "node": ">=16.14"
+  },
+  "scripts": {
+    "dev": "vite",
+    "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.node.json",
+    "build": "npm run typecheck && vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "icons": "node scripts/generate-icons.mjs"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.120.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "^16.18.126",
+    "@types/react": "^18.3.32",
+    "@types/react-dom": "^18.3.7",
+    "@vitejs/plugin-react": "^4.2.1",
+    "autoprefixer": "^10.7.1",
+    "postcss": "^8.5.34",
+    "tailwindcss": "^3.4.19",
+    "typescript": "^5.6.3",
+    "vite": "^4.5.14",
+    "vite-plugin-pwa": "^0.17.5",
+    "vitest": "^0.34.6",
+    "workbox-build": "^7.0.0"
+  }
+}
