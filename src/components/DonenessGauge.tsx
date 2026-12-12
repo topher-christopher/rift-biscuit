@@ -1,11 +1,11 @@
 import { BADGE_ORDER, type Badge } from '../types';
 import { TIER, TierGlyph } from './BadgePill';
 
-const ZONES: Badge[] = [...BADGE_ORDER].reverse(); // Still Baking → Blue Ribbon, left to right
+const ZONES: Badge[] = [...BADGE_ORDER].reverse(); // Still Baking → Golden, left to right
 
 /**
- * The Doneness Gauge: where today's price sits from Still Baking → Warm → Golden → Blue Ribbon.
- * Four equal zones separated by 2px gaps; the current zone is lit, the marker shows the exact spot.
+ * The Doneness Gauge: where today's price sits from Still Baking → Warm → Golden.
+ * Three equal zones separated by 2px gaps; the current zone is lit, the marker shows the exact spot.
  */
 export function DonenessGauge({
   doneness,
@@ -37,11 +37,11 @@ export function DonenessGauge({
         />
       </div>
       {size === 'lg' && (
-        <div className="mt-2 grid grid-cols-4 text-[11px] font-medium">
+        <div className="mt-2 grid grid-cols-3 text-[11px] font-medium">
           {ZONES.map((z, i) => (
             <span
               key={z}
-              className={`flex items-center gap-1 ${i === 0 ? '' : i === 3 ? 'justify-end' : 'justify-center'} ${
+              className={`flex items-center gap-1 ${i === 0 ? '' : i === ZONES.length - 1 ? 'justify-end' : 'justify-center'} ${
                 z === badge ? TIER[z].text : 'text-paper-500'
               }`}
             >

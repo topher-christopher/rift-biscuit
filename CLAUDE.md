@@ -4,24 +4,36 @@ A calm, mobile-first PWA for **long-term, Buffett-style investors**. Each person
 on their own phone: bags, notes and decisions are **private to that phone**. Nicely designed
 "biscuit recipe" cards and a monthly Bake Report can be shared as images when you want to.
 
-It is a one-stop shop for four questions:
+It has **two tabs** (Dec 2026 restructure — one place for each job, no repeats):
 
-1. **"What's my best play right now?"** — the **Invest** tab (opens by default) ranks everything you
-   own, watch or could own, *personally*: your bag sizes, recent adds and each name's Buffett fit
-   change the order. Goals: Best overall · My bags (DCA) · New ideas.
-2. **"Is this a Buffett business, and how wide is the moat?"** — **computed, never chosen**: a
-   Buffett fit (Fits / Toss-up / Outside the playbook) with the case for and against, and a data-driven
-   Buffett Moat Check (Fortress / Wide / Narrow) that says plainly when the call is clear.
-3. **"What's on the Warming Tray?"** — a fixed, curated quality list scored into four biscuit tiers,
-   in plain English, with market mood (Fear & Greed) along the top. Same for everyone.
-4. **"Should I take some profits?"** — a profit plan per hold: moat-scaled trim levels, house money,
-   and the one-year tax clock (with the math for when a rocket is worth the short-term tax).
+- **Pies** (home) — *"Is my mix still what I want, where does spare cash work best, and what should I
+  trim?"* One M1-style pie of the whole portfolio (Core 90/10 index & Treasury · Individual stocks ·
+  Long-term crypto) with actual vs target on every slice and drill-down; a **Got spare cash?** planner
+  (any amount → the best place for it right now, using the Buffett entry reads); **Trim here, add
+  there** (rebalancing, profit triggers with the tax clock, falling-knife triage); and an **Entry
+  radar** for the watchlist.
+- **Warming Tray** — *"What's on sale on the quality list?"* A fixed, curated list scored into three
+  biscuit tiers in plain English, the same for everyone; plus **Compare two plays** and the monthly
+  **Bake Report**.
 
-Plus **Split an amount** (any amount, no default) and **Compare two plays** (A vs B vs 50/50).
+Every name opens a **detail sheet** — *"Is this a Buffett business, and how wide is the moat?"* —
+**computed, never chosen**: a Buffett fit (Fits / Toss-up / Outside the playbook) with the case for
+and against, a data-driven Buffett Moat Check (Fortress / Wide / Narrow), the price verdict, Dream
+Entry, notes, and where it sits in your pies (or one tap to watch it).
 
-It **never tracks quantities, dollar balances, position sizes or P&L dollars.** The only per-hold
-numbers are an optional *average price per share*, an optional *first-buy date* and a *forever* flag —
-used for % gains, house-money levels and the tax clock.
+**Market weather** sits at the top of both tabs as a drawer you can put away: the stock market
+(S&P 500) and crypto (Fear & Greed + Bitcoin's trend).
+
+The old **Invest** and **My Holds** tabs were removed: best play / split an amount → the spare-cash
+planner; bags → your pies; profit plan → sell ladders, profit triggers and the tax clock on Pies;
+"Secured the Biscuit" → logging buys in Pies.
+
+Outside the Pies tab it **never tracks quantities, dollar balances, position sizes or P&L dollars.**
+The only per-hold numbers there are an optional *average price per share*, an optional *first-buy
+date* and a *forever* flag. **The Pies tab is the one deliberate exception** (decided Dec 2026): it
+keeps share counts and lot prices, because rebalancing dollars and limit-order quantities need them.
+It is private the same way — this phone's localStorage and files you export — and never reaches
+Supabase, Claude or a share card.
 
 ---
 
@@ -30,7 +42,7 @@ used for % gains, house-money levels and the tax clock.
 ```bash
 npm install          # Node 16.14+ works today; Node 22 LTS recommended (see "Toolchain pin")
 npm run dev          # http://localhost:5173 — renders instantly from demo data, no keys needed
-npm test             # vitest: engine, Buffett checks, profit plan, best plays, backup + Bake Report
+npm test             # vitest: engine, Buffett checks, Compare, backup + Bake Report, market weather, Pies engine + planner + import
 npm run typecheck    # tsc for app + vite config
 npm run build        # typecheck + production build + service worker (dist/)
 npm run icons        # regenerate PWA PNG icons from scripts/generate-icons.mjs (matches public/icon.svg)
@@ -44,9 +56,9 @@ Copy `.env.example` → `.env.local` to add keys. Every key is optional.
 |---|---|---|
 | UI | React 18 + TypeScript (strict) | Simple, typed, huge ecosystem |
 | Build | Vite 4 + `vite-plugin-pwa` (Workbox `generateSW`) | Fast dev, installable PWA, offline shell |
-| Styles | Tailwind CSS 3 with custom `ink / paper / tier / ribbon / frost / ice / sage / honey / mist` tokens | Palette lives in `tailwind.config.js` |
+| Styles | Tailwind CSS 3 with custom `ink / paper / tier / cornflower / frost / ice / sage / honey / mist` tokens | Palette lives in `tailwind.config.js` |
 | State | Tiny `Store<T>` + `useSyncExternalStore` (`src/lib/store.ts`) | No Redux/Zustand needed at this size |
-| Personal data | `localStorage` only (`rift:userdata:v3`) + JSON backup file | Private by construction: no accounts, no server copy |
+| Personal data | `localStorage` only (`rift:userdata:v3`, Pies: `rift:portfolio:v2`) + JSON backup / snapshot files | Private by construction: no accounts, no server copy |
 | Shared market cache (optional) | Supabase (Postgres + Edge Function), **lazy-loaded** | Two phones share API calls; server-side secret for Claude |
 | Share images | Canvas 2D → PNG → Web Share API (or download) | Zero dependencies |
 | Tests | Vitest | Same transform pipeline as Vite |
@@ -66,9 +78,15 @@ majors: Vite 4.5, Tailwind 3.4, Vitest 0.34, `vite-plugin-pwa` 0.17 and **`workb
 ```
 src/
   config/env.ts            all env flags + TTLs (QUOTE_TTL 20m, SLOW_TTL 12h, EARNINGS_TTL 6h)
-  types/index.ts           domain types — Badge (4 tiers), BagSize, Moat, MoatCheckResult, BuffettFit, Hold, UserData v3
-  data/universe.ts         the curated quality list (~30 names): moat sources, founding year, default moat + thesis
+  types/index.ts           domain types — Badge (3 tiers), BagSize, Moat, MoatCheckResult, BuffettFit, Hold, UserData v3
+  types/portfolio.ts       Pies types — PieId, Account, CoreBucket, RoleTag, Tranche, Position, Guardrails
+  data/universe.ts         the curated quality list (~30 names): moat sources, founding year, default moat + thesis;
+                           MARKET_INDEX (SPY) for the market-weather drawer
   data/mockData.ts         deterministic demo snapshots incl. 10-year ROE / margin histories + 45-day mood history
+  data/portfolioSeed.ts    Pies starter setup (your holdings, test core, watchlist), core defaults, CoinGecko ids
+  engine/                  restructureEngine (targets, guardrails, evaluateCore9010, GTC ladders, triage,
+                           rebalance + profit plan) · cashPlanner (spare cash → best buys, M1 dynamic split
+                           + entry tilt) · portfolioImport (CSV/JSON import, snapshots, cleaning) ← Pies core logic
   lib/                     stats (SMA, buy-zone win rate), format, storage, rate limiter, store,
                            supabase (lazy client), clipboard
   services/
@@ -76,20 +94,26 @@ src/
     cache.ts               localStorage + optional Supabase `asset_cache` read/write (market data only)
     marketData.ts          SWR orchestrator: mock → local → Supabase → live, streams snapshots in
     buffett.ts             Buffett Moat Check + Buffett fit (computed from the data) ← core logic
-    valuationEngine.ts     tiers, fair price, golden/blue-ribbon/DCA lines, quality, doneness ← core logic
+    valuationEngine.ts     3 tiers, fair price, golden/DCA lines, quality, doneness ← core logic
     plainEnglish.ts        deterministic verdict / catalyst / earnings / recipe-ingredient templates
     aiEnhancer.ts          optional Claude polish via the `explain` Edge Function (never for Dream verdicts)
-    bestPlays.ts           personal ranking, goals, Split an amount, copyable plan, Compare two plays
-    profitPlan.ts          trim ladder, house money, tax clock + short-term exception math
+    bestPlays.ts           play weights + Compare two plays (ranking / split helpers kept, tested)
+    marketWeather.ts       stock (S&P 500 via SPY) + crypto (Fear & Greed, BTC trend) weather reads
     bakeReport.ts          monthly recap (mood, tray mix, best biscuits, secure counts)
     shareCards.ts          Canvas renderers for recipe cards + Bake Report; share/save helpers
     backup.ts              normalise/migrate user data (v1/v2 → v3), serialise + parse backup files
     userData.ts            private pantry: holds + bags + entry/date/forever, Dream Entry, secured logs, notes, profile
+    portfolioData.ts       Pies store: positions + lots + guardrails (`rift:portfolio:v2`), samples, import, snapshots
+    pieQuotes.ts           live quotes for Pies tickers not on the quality list (CoinGecko / Finnhub), 20-min cache
   hooks/useAppModel.tsx    one provider: market + user data → evaluations, play candidates, profit plans
-  screens/                 InvestScreen (tab 1, default), TrayScreen (tab 2), HoldsScreen (tab 3)
-  components/              MoodBar, TrayHero, cards, DonenessGauge, BadgePill/TierGlyph, BagPicker,
-                           BuffettLens (fit + moat panels), ByTheNumbers, ProfitPlanCard, sheets (detail,
-                           add, onboarding, settings, share), SecureButton, charts…
+  hooks/usePortfolio.ts    Pies data + prices → the restructure report
+  screens/                 PiesScreen (tab 1, home), TrayScreen (tab 2)
+  components/              MarketWeather (+ MoodBar's crypto-mood pieces), TrayHero, AssetCard, ComparePlays,
+                           DonenessGauge, BadgePill/TierGlyph, BuffettLens (fit + moat panels), ByTheNumbers,
+                           sheets (detail, settings, share), PriceChart, Sparkline, StatsDrawer, NoteFeed…
+                           Pies: PieExplorer (M1-style drill-down), DonutChart, PortfolioPieCard (pinned action
+                           banners), MacroGuardrailBar, CashPlanner, WatchlistRadar, PositionCard (GTC ladder /
+                           triage), ImportHoldingsModal, TargetsSheet, GuardrailsSheet, pieStyle
 supabase/
   migrations/              asset_cache + ai_explanations only (no personal data) + RLS
   functions/explain/       Deno Edge Function holding ANTHROPIC_API_KEY (never in the browser)
@@ -120,7 +144,7 @@ use, so phones without Supabase never download it.
 | Crypto quotes, 24h/7d change | CoinGecko `/coins/markets` | `VITE_COINGECKO_DEMO_API_KEY` (optional) | Keyless works at lower limits; key sent as `x_cg_demo_api_key` query param (no CORS preflight) |
 | Crypto daily closes (365d) | CoinGecko `/coins/{id}/market_chart?interval=daily` | same | Drives 200D SMA, Mayer Multiple, sparkline, win rate, volatility |
 | Market mood (Fear & Greed) | `https://api.alternative.me/fng/?limit=45` | none | Today + 45 days of history: mood bar, mood sheet, Bake Report. Readings are stamped 00:00 UTC |
-| Stock quote | Finnhub `/quote` | `VITE_FINNHUB_API_KEY` | 60/min free; limiter caps at 50/min |
+| Stock quote | Finnhub `/quote` | `VITE_FINNHUB_API_KEY` | 60/min free; limiter caps at 50/min. Also SPY for the stock-market weather |
 | P/E (+5y series), margins, ROE, growth, FCF & dividend yield, 52w range, return anchors, **10-year annual ROE / gross / operating margin series** | Finnhub `/stock/metric?metric=all` | same | `percentSeries()` normalises units against the TTM value. 5-yr median P/E from `series.annual.pe` |
 | Earnings calendar | Finnhub `/calendar/earnings` | same | One call for the whole market window (−10d…+30d), filtered locally |
 | Company news | Finnhub `/company-news` | same | Movers + on detail open only |
@@ -137,7 +161,7 @@ A **fixed, hand-picked list of ~30 names** (29 on the tray; AVAX is holds-only):
 favourites, ratings agencies, payment networks, household brands, the strongest tech franchises, and
 the largest crypto networks. **The names are the same every day — prices change.** When a name cools
 to a good entry it appears on the tray; when it runs hot it goes back to "still baking". Everyone sees
-the same tray; the Invest tab is the personal view. Each entry carries `moatSources` (network,
+the same tray; Pies is the personal view. Each entry carries `moatSources` (network,
 switching, intangibles, brand, cost, scale), `since` (founding year), optional `financial`,
 `defaultMoat` (the long-run curated read, used only as a tie-breaker or when there's no data) and a
 3-bullet `defaultThesis` ("Why the castle stands").
@@ -168,32 +192,35 @@ All thresholds live in the `ENGINE` constant. Change them there (and update this
 The P/E ratio adjustment is clamped to 0.5×–2× to avoid absurd anchors.
 **Discount** = `(fair − price) ÷ fair` (positive = below fair).
 
-### 2. The four biscuit tiers
+### 2. The three biscuit tiers
 
 | Badge | Name | Stock | Crypto | UI |
 |---|---|---|---|---|
-| `BLUE_RIBBON` | Blue Ribbon — Dream Entry | discount ≥ **25%** and quality ≥ **60** | ≥ **35%**, quality ≥ 60 | cornflower `#8aaef5`, rosette glyph, slow sheen |
-| `GOLDEN_BISCUIT` | Golden Biscuit — Amazing Entry | ≥ **12%** and quality ≥ **40** | ≥ **20%**, quality ≥ 40 | toasted green-gold `#7fc49f`, ✦ |
+| `GOLDEN_BISCUIT` | Golden Biscuit — Amazing Entry (**the top tier**) | discount ≥ **12%** and quality ≥ **40** | ≥ **20%**, quality ≥ 40 | toasted green-gold `#7fc49f`, ✦, slow sheen |
 | `WARM_BISCUIT` | Warm Biscuit — DCA Only | ≥ **−5%** | ≥ **−10%** | soft amber `#c98446`, ◐ |
 | `STILL_BAKING` | Still Baking — Look Elsewhere | below that | below that | slate `#7c8fa3`, ○ — **never red** |
 
+The old top tier (Diamond, then Blue Ribbon) was **removed in Dec 2026**: Golden Biscuit is the best
+entry and the best play. A capitulation-level discount is still Golden — it just sits deeper on the
+gauge and earns more weight through entry strength.
+
 - **Sentiment shift (crypto only):** Fear & Greed ≤ 25 lowers every crypto threshold by 5 pts
   ("be greedy when others are fearful"); ≥ 75 raises them by 5 pts.
-- **Quality gates:** a price deep enough for Blue Ribbon with quality < 60 becomes Golden; deep enough
-  for Golden with quality < 40 becomes Warm (`qualityCapped`).
+- **Quality gate:** a price deep enough for Golden with quality < 40 becomes Warm (`qualityCapped`).
 - **Quality** = 70% fundamentals (ROE, operating & net margin, revenue growth, debt/equity) + 30% moat
   score from the **computed Moat Check** (`FORTRESS` 85 · `WIDE` 65 · `NARROW` 45). Crypto and stocks
   without fundamentals use the moat score alone; `speculative` conviction subtracts 15.
-- **Dream Entry override** (manual, private per asset): price ≤ dream → BLUE_RIBBON; ≤ dream × 1.08 →
-  GOLDEN; else the engine's tier, but never better than WARM (you're holding out for your price).
-  `autoBadge` keeps the engine's opinion so the UI can show "Engine alone would say…".
-- **Chart lines:** Golden (dashed, `idealEntryPrice`) = dream price, else `fair × (1 − golden)`;
-  Blue Ribbon (dotted, `ribbonEntryPrice`) = `fair × (1 − ribbon)`; the stats drawer adds the Warm
-  line (`dcaEntryPrice` = `fair × (1 − warm)`, "DCA from here").
-- **Entry strength** = `(discount − warm) ÷ (golden − warm)`: < 0 still baking, 0…1 warm, ≥ 1 golden,
-  ≥ `ribbonStrength` blue ribbon. Normalises stocks vs crypto. **Sort** = tier rank, then strength.
-- **Doneness Gauge** (`doneness` 0…1): four equal zones Still Baking → Warm → Golden → Blue Ribbon,
-  piecewise linear in entry strength. Every card and the detail sheet show it.
+- **Dream Entry override** (manual, private per asset): price ≤ dream → GOLDEN (strength 1, +1 per 8%
+  deeper); ≤ dream × 1.08 → WARM ("within a whisker"); else the engine's tier, but never better than
+  WARM (you're holding out for your price). `autoBadge` keeps the engine's opinion so the UI can show
+  "Engine alone would say…".
+- **Chart lines:** Golden (dashed, `idealEntryPrice`) = dream price, else `fair × (1 − golden)`; the
+  stats drawer adds the Warm line (`dcaEntryPrice` = `fair × (1 − warm)`, "DCA from here").
+- **Entry strength** = `(discount − warm) ÷ (golden − warm)`: < 0 still baking, 0…1 warm, ≥ 1 golden.
+  Normalises stocks vs crypto. **Sort** = tier rank, then strength.
+- **Doneness Gauge** (`doneness` 0…1): three equal zones Still Baking → Warm → Golden, piecewise
+  linear in entry strength (the Golden zone fills up to strength 2.5). Every card and the detail sheet
+  show it.
 - **Buy-zone win rate:** across ~1 year of daily closes, days at least 12% (stock) / 20% (crypto)
   below the trailing high that were higher 60 days later. Needs ≥ 5 samples; hidden for approximate
   history. A sanity check, not a forecast — the UI says so.
@@ -259,67 +286,143 @@ when that hash matches the current facts**. Verdicts driven by a private Dream E
 Enable with `VITE_AI_ENHANCE=true` after `supabase secrets set ANTHROPIC_API_KEY=…` and
 `supabase functions deploy explain`.
 
-### 6. Bags — knowing what you hold without dollar values
+### 6. Bags (internal) and Compare two plays (`src/services/bestPlays.ts`)
 
-| Bag | Meaning | Effect on new cash |
-|---|---|---|
-| `WATCHLIST` | Watching — own none yet | ×1.1 |
-| `SMALL_BAG` | Own some, still building | ×1.2 |
-| `FAT_BAG` | At my target size | skipped, unless it's a Blue Ribbon (×0.5) |
-| (not held) | A new idea from the quality list | ×1.0 |
+Bags (`WATCHLIST` / `SMALL_BAG` / `FAT_BAG`) are no longer edited by hand: every Pies stock or coin is
+mirrored into `UserData.holds` (watchlist → Watchlist, held → Small bag) so the valuation engine, the
+detail sheet and Compare see it. Old plates still migrate (Hunting → Watchlist, Nibbling → Small bag,
+Full plate → Fat bag).
 
-"Secured the Biscuit" on a Watchlist hold promotes it to Small bag and sets the buy date to today if
-empty (undo restores both). Old plates migrate: Hunting → Watchlist, Nibbling → Small bag, Full plate → Fat bag.
+**Compare two plays** (Warming Tray; "Compare with…" on every detail sheet jumps there):
+`weight = badgeMult (GOLDEN 2, WARM 1) × clamp(entryStrength, 0.1, 3) × (0.5 + quality/200) × bagMult
+× fitMult (FITS 1 · TOSS_UP 0.85 · OUTSIDE 0.6)`; STILL_BAKING gets nothing (constants in `PLAYS`).
+A suggested share for A, rounded to 5%; within 5% of 50/50 → "Too close to call"; otherwise the winner
+gets the bigger slice with reasons. A table (tier, vs fair price, Buffett fit, moat, quality, your
+position) ticks the better side. Optional amount; percentages without one.
 
-### 7. Best plays (`src/services/bestPlays.ts`) — the Invest tab
+### 7. Profit-taking lives in Pies
 
-`weight = badgeMult (BLUE_RIBBON 3, GOLDEN 2, WARM 1) × clamp(entryStrength, 0.1, 3) × (0.5 + quality/200)
-× bagMult × (secured in the last 7 days ? 0.8 : 1) × fitMult (FITS 1 · TOSS_UP 0.85 · OUTSIDE 0.6)`.
-STILL_BAKING gets nothing. Constants live in `PLAYS`.
+The v3 per-hold profit plan (moat-scaled trims, `profitPlan.ts`) was retired with My Holds. Pies covers
+it with real lots: GTC sell ladders (2× / 3× / 4×, bets 6×), **profit triggers** when a rung's price
+is reached, House Money, and the **tax clock** (§10).
 
-- **Goals** (persisted): Best overall (everything) · My bags (small + fat bags) · New ideas
-  (watchlist + not held). The top weight is the **Best play right now** card (verdict, reasons, gauge,
-  "See the full case"); the next few are "Also worth a look". Nothing on sale → "No biscuits today"
-  plus **Closest to an entry** (smallest drop to the Warm line).
-- **Split an amount:** any amount (placeholder "Any amount", chips $50 · $250 · $500 · $1k · $5k);
-  top 5 by weight; weakest dropped until every ticket ≥ $25; whole dollars, remainder to the top idea.
-  Each line shows its reasons ("24% below fair · building your small bag"). The amount is never stored.
-  "Copy the plan" puts a plain-text plan on the clipboard.
-- **Compare two plays** (`comparePlays`; "Compare with…" on every detail sheet): same weights → a
-  suggested share for A, rounded to 5%. Within 5% of 50/50 → "Too close to call, 50/50"; otherwise the
-  winner gets the bigger slice with reasons (deeper on sale / the business is stronger — fit, moat or
-  quality / you're still building it). A fat bag or Still Baking side hands the whole amount to the other; both →
-  "Keep the cash dry". A table (tier, vs fair price, Buffett fit, moat, quality, your bag) ticks the
-  better side. Works with or without an amount (percentages only).
+### 8. Market weather (`src/services/marketWeather.ts`, `MarketWeather.tsx`)
 
-### 8. Profit plan (`src/services/profitPlan.ts`)
-
-For every non-watchlist hold. Constants live in `PROFIT`.
-
-- **Ladder:** first / second trim at a premium over fair (stocks) — Fortress +35% / +70%, Wide +25% /
-  +50%, Narrow +15% / +35% (better moats get more room) — or over the 200-day average for crypto
-  (+60% / +140%, Narrow +40% / +100%; Mayer 1.6 / 2.4). Trim sizes "about 15–20%", then "another 20–25%".
-- **House money:** at 2× entry, selling about `entry ÷ price` of the position returns the original stake.
-- **Tax clock:** long-term from day 366 after the first buy. Extra tax share `(s − l)(P − E) ÷ P`;
-  break-even price `(P(1 − s) + (s − l)E) ÷ (1 − l)`; break-even drop `1 − P′ ÷ P`. Rates are the
-  user's own estimates (Settings, default 24% / 15%, clamped 0–60).
-- **Status:** `FOREVER` (marked forever — never trim) · `NO_ENTRY` (valuation-only ladder) ·
-  `UNDERWATER` · `RIDE` (not stretched) · `TRIM` (stretched and long-term) · `WAIT_LONG_TERM`
-  (stretched but short-term; always within 30 days of long-term) · `TRIM_SHORT_OK` (overheated **and**
-  a pullback of ≤ 25% would erase the tax saving — the "it rocketed" exception).
-- The Holds tab's **Profit watch** lists TRIM / TRIM_SHORT_OK / WAIT_LONG_TERM and stretched no-entry
-  holds; everything else is "letting it ride".
+A drawer at the top of the page (not stuck to the screen; remembers open / closed in `weather:open`).
+Closed: one line — "Stocks *Pullback* · Crypto *Extreme Fear 7*". Open:
+- **Stock market — S&P 500 (SPY)**: phase from the drawdown off the 52-week high (`WEATHER`):
+  ≥ 20% Bear market → *Biscuit weather* · ≥ 10% Correction → *Good baking weather* · ≥ 5% Pullback →
+  *Steady oven* · within 3% of the high and ≥ 10% above the 200-day average → Stretched → *Still
+  baking* · else Near highs → *Getting warm*. Gauge: 25%+ off the high (left) → at the high (right).
+  Plus a 6-month sparkline and the day's move. SPY is fetched with everything else (`MARKET_INDEX`,
+  never on the tray); demo data until a Finnhub key is set.
+- **Crypto — Fear & Greed** in the same words (≤ 25 *Biscuit weather*, ≤ 45 *Good baking weather*,
+  ≤ 55 *Steady oven*, < 75 *Getting warm*, else *Still baking*), Bitcoin vs its 200-day average, and
+  the 45-day history sheet. Crypto tiers still shift ±5 pts at extreme fear / greed; stocks are judged
+  on their own numbers. Weather is context, not a signal.
 
 ### 9. Sharing — biscuit recipe cards & the Bake Report
 
-- **Recipe card** (`renderRecipeCard`, 1080 px wide PNG): ticker + biscuit emblem (with a bite; a blue
-  rosette on Blue Ribbons), tier, price vs fair, Doneness Gauge, INGREDIENTS, METHOD (the verdict),
+- **Recipe card** (`renderRecipeCard`, 1080 px wide PNG): ticker + biscuit emblem (with a bite, haloed
+  in the tier colour), tier, price vs fair, Doneness Gauge, INGREDIENTS, METHOD (the verdict),
   BUFFETT MOAT CHECK bullets, optional "Baked by {name}", not-advice footer.
-- **Bake Report** (`bakeReport()` + `renderBakeReport`): month, mood average + line, tray tier mix,
-  best 3 biscuits, and — only if the toggle is on — how many times you secured which tickers, with a
-  patience line (secures are matched to the Fear & Greed reading in force at that moment).
+- **Bake Report** (`bakeReport()` + `renderBakeReport`, opened from the Warming Tray): month, mood
+  average + line, tray tier mix, best 3 biscuits, and — only if the toggle is on — how many buys you
+  logged per ticker (your dated Pies BUY lots via `pieBuyEvents`, plus any older "secured" logs), with
+  a patience line (buys are matched to the Fear & Greed reading in force that day).
 - Shared through `navigator.share({ files })` when supported, else saved as a PNG. Cards never show
-  bags, entry prices, amounts or Dream Entry prices beyond what the verdict text says.
+  bags, entry prices, amounts or Dream Entry prices beyond what the verdict text says — and never
+  anything from the Pies tab.
+
+### 10. Pies — Buffett Core + Capped Calculated Risk (`src/engine/`)
+
+The **Pies** tab is the app's home: the dollar-aware view of what you hold. Constants live in
+`RESTRUCTURE` / `DEFAULT_GUARDRAILS` (restructureEngine.ts) and `PLANNER` (cashPlanner.ts); change them
+there, in the tests and here.
+
+**Three pies, unlimited positions.** Each position has a pie, an account (Taxable / Roth IRA / Crypto),
+a role tag, lots (`tranches[]`: date, shares, price, BUY / SELL), and optionally: `watch` (on the
+watchlist, nothing bought), `targetPct` (its target inside the pie), `valueEstimate` (rough dollars
+until real lots are in), planned tranche count (dots), dollar target, manual price, CoinGecko id.
+
+| Pie | Roles | Starter setup (`portfolioSeed.ts`, Dec 2026) |
+|---|---|---|
+| 1 · Core 90/10 | `CORE_INDEX`, by bucket: Taxable growth **SCHG 45%** · Roth equities **VT + SWPPX 45%** (SWPPX = $1+ spare-change sweep) · Roth Treasury buffer **SCHO 10%** | **Test lots** (not funded yet) at fixed demo prices; "Clear the core's test lots" empties it |
+| 2 · Individual stocks (taxable) | `TURNAROUND_VALUE` · `AI_GROWTH` · `LEGACY_HOLD` · `FALLING_KNIFE` | Real share counts, cost not entered yet: AMZN 3 · BA 8 · BRK.B 6 · DECK 7 · DRI 5 · EAT 50 · GOOGL 1 · IOVA 80 · META 1 · NOW 5 · NVDA 1 · RCL 5 · UBER 6. Watchlist: INTU, ADBE, MRVL. Roles are first guesses |
+| 3 · Long-term crypto | `CRYPTO_ANCHOR` (BTC, ETH) · `ASYMMETRIC_BET` · `FALLING_KNIFE_ALT` | BTC ≈ $800, ETH ≈ $250 (estimates) · AIOZ, AVAX (coins to add) · RENDER on the watchlist ($300 target). Targets BTC 55 · ETH 20 · RENDER 15 · AIOZ 5 · AVAX 5 |
+
+- **Lots:** blended average cost from BUY lots; SELL lots reduce shares at that average. A BUY lot's
+  price may be blank ("cost not entered"): it still counts for weights, but gains, multiples, sell
+  ladders and tax math wait until every buy has a price (`costKnown`). A priced import replaces a
+  cost-unknown placeholder; real lots replace test lots; buying moves a name off the watchlist.
+- **Prices:** test lots use their fixed `samplePrice`; otherwise the quality-list feed when it covers
+  the ticker, else `pieQuotes` (CoinGecko by id, unknown tickers looked up once via `/search`; Finnhub
+  `/quote` when keyed), else your manual price, demo data (curated mock, or `DEMO_PRICE_HINTS` for
+  non-list tickers), or your average cost. Each price shows its source. **Entry reads** (tier, % below
+  fair, Warm / Golden lines) come from the valuation engine and are only trusted from live data or the
+  curated demo set — never from a generic demo walk. 20-minute freshness, no polling.
+- **Targets (M1-style):** top level = core `coreTargetPct` (75) · crypto `cryptoTargetPct` (10) ·
+  stocks the rest (15); Pie 1 buckets 45 / 45 / 10; inside Pies 2 and 3 each slice's `targetPct`, with
+  blank targets sharing what's left equally (`pieTargetShares`; over 100% scales down). Watchlist names
+  carry their target before you buy. Edit with **Edit targets**.
+- **Pie explorer:** one donut of the whole portfolio (inner ring = holdings, thin outer ring =
+  targets); tap a pie to drill in (breadcrumb back). Every row: value, actual / target, a bar with a
+  target tick and an over / under chip (filled once past the drift band). Drilled pies show their
+  pinned action banner (Pie 1: 85–95% stocks gauge, laggard, SWPPX sweep log; Pie 2: P&L, House Money,
+  nearest sell order, cap warnings; Pie 3: anchors vs altcoins, triage button).
+- **Macro guardrails:** single-position cap **5%** (stocks and non-anchor alts; BTC/ETH exempt), altcoin
+  sub-cap **10%**, drift band **5 pts** (`driftBandPct`), fractional stocks off by default. Breaches under
+  **$25** (`capSlack`) are noise. Room before a cap: `(cap × total − value) ÷ (1 − cap)`.
+- **Core Catch-Up Mode:** risk over its cap → new money fills the core first (no forced selling).
+  Deposits needed: `(target × total − core) ÷ (1 − target)`; months if a monthly deposit is set. During
+  catch-up, several over-cap names collapse into one "stop adding — dilution will fix it" note.
+- **Got spare cash? (`planCash`)** — any amount, three modes (My targets · Core only · Risk only):
+  1. Split across pies with **M1 dynamic rebalancing**: targets applied to the post-deposit total, cash
+     fills each pie's gap in proportion to how underweight it is.
+  2. Pie 1: the most underweight bucket first, buying **whole** SCHG / VT / SCHO shares; Roth equity
+     can always take dollars through **SWPPX**, and leftover Roth cash sweeps there.
+  3. Pies 2 + 3: each buyable slice's target × entry multiplier (**Golden 2 · Warm 1 · Still baking 0 ·
+     no read 0.6**), re-normalised over who can buy — so the best-priced names get more of the money
+     even in a balanced pie — then most-underweight-first. Skips: still-baking prices, capped names,
+     falling knives (unless a capped DCA is unlocked), positions with no quantity. Whole shares unless
+     fractional is on; a cheaper name only fills in when its priority is ≥ 50% of the best one
+     (`fallbackRatio`) — otherwise you "save toward" the best one.
+  4. What a risk pie can't use well rolls into the core; what's left stays as cash.
+  Output is grouped by account (Roth / Taxable / Crypto) with reasons, **Copy the plan**, and **I
+  bought these** (adds the lots at the planned prices; an estimate becomes coins first).
+- **Trim here, add there (`restructurePlan`)**, most important first: Pie 1 equity band (exact Roth
+  dip-buy / trim) → **core bucket over target** (e.g. SCHG rocketed: the no-tax fix = new money to the
+  other buckets, or a trim with estimated tax split by lot age, FIFO) → over-cap trims (or the catch-up
+  note) → **your own slice targets** drifted past the band (only once the pie has no estimates or missing
+  counts) → altcoin cap → **profit triggers** (a GTC rung the price already reached: sell N, tax est.) →
+  triage → unplaced ladders → missing numbers (coins to add, costs to enter) → next dollar. Moves that
+  free cash carry `proceeds` and a **"Where would $X work best?"** link that runs the planner inside the
+  same account. **Alerts** = every move except next-dollar, info and ladder reminders.
+- **GTC ladders, triage, House Money, dust** — as before: stocks 2× / 3× / 4×, bets 2× / 3× / 6×
+  (whole-share stock rungs, rung 1 rounds up), copy limit order + mark as placed; knife = tagged or
+  down ≥ 40% (never BTC/ETH); dust = < $50 or < 1% (not anchors, not mid-DCA); triage = tax-loss
+  harvest (+ roll preview), 0.75× / 1.0× bounce exit, capped DCA behind three conviction boxes (a
+  third of the room left when there's no target).
+- **Entry radar:** watchlist names best entry first, with their Warm / Golden lines and distance; plus
+  "on sale in your holdings" (held names reading Golden). Tap → the Buffett detail sheet.
+- **Holds sync:** every Pies stock / coin is mirrored into `UserData.holds` (watchlist → Watchlist,
+  held → Small bag) so it gets a Buffett read and a detail sheet (Research) and shows in Compare; only
+  ever adds or upgrades. Core funds stay Pies-only. There is no first-run picker: Pies already knows
+  your holdings. Tray cards and detail sheets add a name to the Pies watchlist in one tap
+  (`addToWatchlist`); "I own it" opens the Pies add sheet with the ticker filled in.
+- **Tax clock** (taxable positions with dated lots): "% long-term · next lot on {date} ({n} days)",
+  FIFO, day 366 after each buy. Profit triggers add "waiting N days turns more of it long-term" when
+  that's ≤ 30 days away.
+- **Import / snapshots:** one holding (lots with optional cost, watchlist toggle, slice target, rough
+  value) or paste CSV/TSV (`symbol, shares, price, date, pie, role, account, side`; only symbol and
+  shares required) or JSON. Export / Import a JSON snapshot (`kind: rift-biscuit-pies`); everything
+  loaded is cleaned (`normalisePortfolio`). Storage key `rift:portfolio:v2` (v1 only ever held the
+  pre-release sample and is discarded).
+- **Charts:** donuts with 2px surface gaps, > 12 slices fold into "Other", a meter-list legend, target
+  rings. Colours (`pieStyle.ts`, validated with the dataviz checker on `#16191b`): blue `#4f8be0`
+  growth / bets / stocks pie · green `#2fa37f` value / anchors / Roth equity / core pie · magenta
+  `#c76bb0` legacy / Treasury / crypto pie · orange `#d97a32` falling knives. Magenta sits in the CVD
+  warn band, so every slice is always named too. Never red.
 
 ---
 
@@ -328,7 +431,7 @@ For every non-watchlist hold. Constants live in `PROFIT`.
 **Calm, anti-FOMO**
 - No red, no flashing, no tickers, no streaks, no push notifications, no polling. Daily % change is
   small and muted; the tier and the sentence are the headline.
-- The Warming Tray shows **only** Blue Ribbon, Golden and Warm names. Still Baking names appear as a
+- The Warming Tray shows **only** Golden and Warm names. Still Baking names appear as a
   single quiet count ("…still baking. Patience.").
 - "Nothing on sale" is presented as a fine outcome, never a failure.
 - Copy is plain, warm and short. No jargon without a translation; no urgency words. Biscuit theming
@@ -336,39 +439,46 @@ For every non-watchlist hold. Constants live in `PROFIT`.
 - Judgments (Buffett fit, moat) are computed and shown with the evidence for and against; the app
   never asks the user to self-label, and always says when a call is clear vs borderline vs curated.
 
-**Mood bar** — Fear & Greed along the top of every screen, framed for long-term buyers: ≤ 25
-"Biscuit weather", ≤ 45 "Good baking weather", ≤ 55 "Steady oven", < 75 "Getting warm", else "Still
-baking". Tap → 45-day history and the "greedy when others are fearful" explainer.
+**Market weather** — a put-away drawer at the top of each tab (not sticky): stocks (S&P 500) and crypto
+(Fear & Greed), framed for long-term buyers in the same five weather words (§8).
 
 **Palette** (Tailwind tokens in `tailwind.config.js`)
 - `ink-*` charcoal surfaces (no pure black) · `paper-*` text inks (no pure white) · `frost-*`
-  (champagne) primary actions · `ribbon-*` Blue Ribbon accents.
-- `tier.*` series colours: ribbon `#8aaef5`, golden `#7fc49f`, warm `#c98446`, baking `#7c8fa3`.
-  Every tier also carries a glyph (rosette ✦ ◐ ○) and its name, so meaning never relies on colour
-  alone. Text uses text inks, except tier-tinted labels.
+  (champagne) primary actions · `cornflower-*` blue accent for the fearful mood and the tax clock
+  (not a tier).
+- `tier.*` series colours: golden `#7fc49f`, warm `#c98446`, baking `#7c8fa3`. Every tier also carries
+  a glyph (✦ ◐ ○) and its name, so meaning never relies on colour alone. Text uses text inks, except
+  tier-tinted labels.
+- Pies slice colours are their own validated set (see §10); warnings use honey/amber, never red.
 
 **Header & icon** — the header shows the full name "Risk It for the Biscuit" (`whitespace-nowrap`,
 16px). The icon is a fluted golden biscuit with docking holes and a bite taken out, plus two crumbs
 (`public/icon.svg`, PNGs from `npm run icons`). The home-screen short name stays "RIFT Biscuit".
 
 **Motion** — slow, ambient and optional. Allowed: rise-in card stagger, steam over the tray hero, a
-breathing mood marker, a slow ribbon sheen, the gauge marker easing in, a floating emblem, and the
-one-shot golden crumb burst on "Secured the Biscuit". All of it sits behind
+breathing mood marker, a slow golden sheen, the gauge marker easing in and a floating emblem. All of
+it sits behind
 `prefers-reduced-motion: no-preference`; nothing loops fast, blinks or competes with the content.
 
-**Zero dollar-balance tracking**
-- No quantity, share count, dollar balance, position-size or P&L-dollar fields in types, storage,
-  backups or UI. Bags are the only "how much" signal.
-- The only per-hold numbers allowed are the optional **average price per share** (`entryPrice`),
-  **first-buy date** (`boughtAt`) and **forever** flag — for % gains, house money and the tax clock.
-- "Secured the Biscuit" stores only *when* (`AddLog {id, symbol, at}`). Do not add balance tracking.
+**Zero dollar-balance tracking (everywhere except Pies)**
+- Outside the Pies tab: no quantity, share count, dollar balance, position-size or P&L-dollar fields
+  in types, storage, backups or UI. Bags are the only "how much" signal there. The main backup file
+  (`rift:userdata:v3`) still drops any `quantity` / `shares` field.
+- The Pies tab keeps lots (shares + prices) in its own store and snapshot file only. Never copy them
+  into `UserData`, the Supabase cache, the Claude function, or a share card.
+- `UserData.holds` may carry only the optional **average price per share** (`entryPrice`),
+  **first-buy date** (`boughtAt`) and **forever** flag (filled from Pies when you haven't set them).
+- Older "Secured the Biscuit" logs store only *when* (`AddLog {id, symbol, at}`). Do not add balance
+  tracking outside Pies.
 
 **Mobile thumb-reach ergonomics**
-- Bottom tab bar (Invest · Warming Tray · My Holds; tapping the active tab scrolls to top);
-  primary actions in the bottom third (FAB "+ Add", sheet footers for Save / Share). Detail views are
-  bottom sheets with a drag handle.
+- Bottom tab bar (Pies · Warming Tray; the app always opens on Pies; tapping the active tab scrolls
+  to top); primary actions in the bottom third (FAB "+ Add" on Pies, sheet footers for Save /
+  Share). Detail views are bottom sheets with a drag handle. Pies: one column
+  on mobile; on wide screens (`lg:`) the pie + guardrails sit beside the planner, plan and radar.
 - Detail sheet order: verdict → chart → By the numbers (2-column tiles with 10-year trend bars) →
-  Buffett fit → Buffett Moat Check → Your bag & profits → Dream Entry → notes → stats.
+  Buffett fit → Buffett Moat Check → In your pies (or + Watchlist / I own it) → Dream Entry → notes →
+  stats.
 - Tap targets ≥ 44px; inputs ≥ 16px (no iOS zoom); safe-area insets respected (`pt-safe`,
   `pb-safe`); `inputMode="decimal"` for money fields.
 
@@ -376,11 +486,12 @@ one-shot golden crumb burst on "Secured the Biscuit". All of it sits behind
 
 ## Private data model
 
-- **No accounts, no identities.** First launch asks "What do you already own?" (curated toggles,
-  `DEFAULT_HOLD_SYMBOLS` pre-ticked, everything starts as a Small bag). A display name for share cards
-  is optional.
-- Everything personal — holds + bags + entry price/date/forever, Dream Entry prices, secured logs,
-  notes & links, profile (name + tax-rate estimates) — lives in `localStorage` under `rift:userdata:v3`.
+- **No accounts, no identities.** No first-run picker — your holdings live in Pies. A display name for
+  share cards is optional (Settings).
+- Research data — the holds mirrored from Pies, Dream Entry prices, older secured logs, notes & links,
+  profile (name + tax-rate estimates) — lives in `localStorage` under `rift:userdata:v3`.
+- Pies positions, lots and guardrails live under `rift:portfolio:v2` (quotes cache `rift:pies:quotes`).
+  They move between phones with the Pies **Export / Import** snapshot, not the Settings backup.
 - `backup.ts` validates and cleans anything loaded. v1/v2 data migrates on first run: plates → bags,
   players/stances and strategy toggles dropped, a custom thesis or off-strategy note becomes a private
   note (`m-thesis-SYM` / `m-why-SYM`), `loggedAt → at`. Settings → **Save backup / Restore / Copy backup
@@ -392,7 +503,7 @@ one-shot golden crumb burst on "Secured the Biscuit". All of it sits behind
 
 ## Conventions for future changes
 
-- Engine / Buffett / profit / best-plays changes need matching updates to the tests and this file.
+- Engine / Buffett / profit / best-plays / restructure changes need matching updates to the tests and this file.
 - Keep templates deterministic; Claude may only rephrase supplied facts, and never receives personal data.
 - New external APIs go behind `services/api/*` with a rate limiter and a mock fallback.
 - Never put a secret in a `VITE_*` variable.

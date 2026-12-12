@@ -25,7 +25,6 @@ const C = {
 };
 
 const TIER: Record<Badge, { name: string; sub: string; short: string; hex: string }> = {
-  BLUE_RIBBON: { name: 'Blue Ribbon', sub: 'Dream Entry', short: 'Blue Ribbon', hex: '#8aaef5' },
   GOLDEN_BISCUIT: { name: 'Golden Biscuit', sub: 'Amazing Entry', short: 'Golden', hex: '#7fc49f' },
   WARM_BISCUIT: { name: 'Warm Biscuit', sub: 'DCA Only', short: 'Warm', hex: '#c98446' },
   STILL_BAKING: { name: 'Still Baking', sub: 'Look Elsewhere', short: 'Still baking', hex: '#7c8fa3' },
@@ -89,9 +88,7 @@ function glyph(ctx: CanvasRenderingContext2D, badge: Badge, cx: number, cy: numb
   ctx.strokeStyle = color;
   ctx.lineWidth = Math.max(2, r * 0.24);
   ctx.beginPath();
-  if (badge === 'BLUE_RIBBON') {
-    rosette(ctx, cx, cy, r, color);
-  } else if (badge === 'GOLDEN_BISCUIT') {
+  if (badge === 'GOLDEN_BISCUIT') {
     const k = r * 0.3;
     ctx.moveTo(cx, cy - r);
     ctx.lineTo(cx + k, cy - k);
@@ -117,35 +114,6 @@ function glyph(ctx: CanvasRenderingContext2D, badge: Badge, cx: number, cy: numb
   ctx.restore();
 }
 
-/** Prize rosette: a disc with two ribbon tails (the Blue Ribbon glyph). */
-function rosette(ctx: CanvasRenderingContext2D, cx: number, cy: number, r: number, color: string, ring = 'rgba(17,19,21,.4)') {
-  ctx.save();
-  ctx.fillStyle = color;
-  const tail = (dir: 1 | -1) => {
-    ctx.beginPath();
-    ctx.moveTo(cx - dir * r * 0.35, cy + r * 0.35);
-    ctx.lineTo(cx - dir * r * 0.55, cy + r * 1.15);
-    ctx.lineTo(cx - dir * r * 0.25, cy + r * 0.98);
-    ctx.lineTo(cx - dir * r * 0.05, cy + r * 1.2);
-    ctx.lineTo(cx + dir * r * 0.08, cy + r * 0.5);
-    ctx.closePath();
-    ctx.globalAlpha = 0.8;
-    ctx.fill();
-    ctx.globalAlpha = 1;
-  };
-  tail(1);
-  tail(-1);
-  ctx.beginPath();
-  ctx.arc(cx, cy - r * 0.05, r * 0.68, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.strokeStyle = ring;
-  ctx.lineWidth = Math.max(1.5, r * 0.13);
-  ctx.beginPath();
-  ctx.arc(cx, cy - r * 0.05, r * 0.38, 0, Math.PI * 2);
-  ctx.stroke();
-  ctx.restore();
-}
-
 /** Bite circles (unit space, relative to the biscuit radius) — matches public/icon.svg. */
 const BITE: Array<[number, number, number]> = [
   [0.96, -0.55, 0.27],
@@ -153,7 +121,7 @@ const BITE: Array<[number, number, number]> = [
   [0.45, -1.03, 0.27],
 ];
 
-/** The emblem: a fluted golden biscuit with a bite out of it; Blue Ribbon adds a prize rosette. */
+/** The emblem: a fluted golden biscuit with a bite out of it, haloed in the tier colour. */
 function biscuit(ctx: CanvasRenderingContext2D, cx: number, cy: number, r: number, badge: Badge) {
   ctx.save();
   ctx.fillStyle = TIER[badge].hex;
@@ -228,18 +196,17 @@ function biscuit(ctx: CanvasRenderingContext2D, cx: number, cy: number, r: numbe
     ctx.arc(cx + dx * r, cy + dy * r, dr * r, 0, Math.PI * 2);
     ctx.fill();
   }
-  if (badge === 'BLUE_RIBBON') rosette(ctx, cx + r * 0.95, cy + r * 0.82, r * 0.42, TIER.BLUE_RIBBON.hex);
   ctx.restore();
 }
 
 function gauge(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, doneness: number, badge: Badge) {
   const zones = [...BADGE_ORDER].reverse();
   const gap = 6;
-  const zw = (w - gap * 3) / 4;
+  const zw = (w - gap * (zones.length - 1)) / zones.length;
   zones.forEach((z, i) => {
     ctx.globalAlpha = z === badge ? 0.95 : 0.22;
     ctx.fillStyle = TIER[z].hex;
-    rr(ctx, x + i * (zw + gap), y, zw, 22, i === 0 || i === 3 ? 11 : 3);
+    rr(ctx, x + i * (zw + gap), y, zw, 22, i === 0 || i === zones.length - 1 ? 11 : 3);
     ctx.fill();
     ctx.globalAlpha = 1;
     ctx.font = font(24, 600);
@@ -468,7 +435,7 @@ function moodColor(v: number): string {
 
 export async function renderBakeReport({ report: r, includeSecures, chefName, now = Date.now() }: ReportInput): Promise<Blob> {
   const [cv, ctx] = await canvas();
-  const topBadge: Badge = r.ribbons.length ? 'BLUE_RIBBON' : r.best[0]?.badge ?? 'WARM_BISCUIT';
+  const topBadge: Badge = r.best[0]?.badge ?? 'WARM_BISCUIT';
   background(ctx, cv.height, TIER[topBadge].hex);
   header(ctx, `Bake report · ${shortDate(now)}`);
 
@@ -561,7 +528,7 @@ export async function renderBakeReport({ report: r, includeSecures, chefName, no
     x += w + 4;
   }
   y += 80;
-  const colW = barW / 4;
+  const colW = barW / BADGE_ORDER.length;
   BADGE_ORDER.forEach((b, i) => {
     const cx = PAD + i * colW;
     glyph(ctx, b, cx + 14, y - 12, 13);

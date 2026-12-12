@@ -1,8 +1,6 @@
-import { useState } from 'react';
 import { formatPct, formatPrice } from '../lib/format';
-import type { AssetMeta, AssetSnapshot, BagSize, Evaluation } from '../types';
+import type { AssetMeta, AssetSnapshot, Evaluation } from '../types';
 import { BadgePill, badgeTextColor } from './BadgePill';
-import { BAG, BagPicker } from './BagPicker';
 import { FitChip } from './BuffettLens';
 import { DonenessGauge } from './DonenessGauge';
 import { MOAT_LABEL } from '../services/buffett';
@@ -22,15 +20,15 @@ interface Props {
   meta: AssetMeta;
   ev: Evaluation;
   snap: AssetSnapshot;
-  bag: BagSize | null;
+  /** Where it sits in your pies: held, on the watchlist, or not there yet */
+  inPies: 'held' | 'watch' | null;
   index?: number;
   onOpen: () => void;
-  onAdd: (bag: BagSize) => void;
+  onWatch: () => void;
 }
 
-/** Warming Tray card: tier, Buffett fit, Doneness Gauge, the one-sentence why, and a quick add. */
-export function AssetCard({ meta, ev, snap, bag, index = 0, onOpen, onAdd }: Props) {
-  const [choosing, setChoosing] = useState(false);
+/** Warming Tray card: tier, Buffett fit, Doneness Gauge, the one-sentence why, and a one-tap watchlist add. */
+export function AssetCard({ meta, ev, snap, inPies, index = 0, onOpen, onWatch }: Props) {
   return (
     <article className="card rise-in overflow-hidden" style={{ ['--i' as string]: Math.min(index, 8) }}>
       <button type="button" onClick={onOpen} className="block w-full px-4 pb-3 pt-4 text-left active:bg-ink-800/60">
@@ -55,41 +53,17 @@ export function AssetCard({ meta, ev, snap, bag, index = 0, onOpen, onAdd }: Pro
         </div>
         <p className="mt-3 line-clamp-2 text-[13.5px] leading-snug text-paper-300">{ev.explanations.priceVerdictPlainEnglish}</p>
       </button>
-      <div className="border-t border-ink-700/70 px-4 py-2.5">
-        {choosing ? (
-          <div className="flex items-center gap-2">
-            <span className="shrink-0 text-[12px] text-paper-400">Add as</span>
-            <BagPicker
-              compact
-              value={null}
-              onChange={(b) => {
-                onAdd(b);
-                setChoosing(false);
-              }}
-              label={`Add ${meta.symbol} as`}
-            />
-            <button type="button" onClick={() => setChoosing(false)} className="h-9 w-9 shrink-0 rounded-full text-paper-400" aria-label="Cancel">
-              ✕
-            </button>
-          </div>
+      <div className="flex items-center justify-between gap-2 border-t border-ink-700/70 px-4 py-2.5">
+        <span className="min-w-0 truncate text-[12px] text-paper-500">
+          {MOAT_LABEL[ev.moat]} moat · {meta.kind === 'crypto' ? 'Crypto' : meta.sector ?? 'Stock'}
+          {ev.idealEntryPrice ? ` · golden ≤ ${formatPrice(ev.idealEntryPrice)}` : ''}
+        </span>
+        {inPies ? (
+          <span className="chip shrink-0 whitespace-nowrap border-ink-600 bg-ink-800 text-paper-300">✓ {inPies === 'held' ? 'In your pies' : 'Watching'}</span>
         ) : (
-          <div className="flex items-center justify-between gap-2">
-            <span className="min-w-0 truncate text-[12px] text-paper-500">
-              {MOAT_LABEL[ev.moat]} moat · {meta.kind === 'crypto' ? 'Crypto' : meta.sector ?? 'Stock'}
-              {ev.idealEntryPrice ? ` · golden ≤ ${formatPrice(ev.idealEntryPrice)}` : ''}
-            </span>
-            {bag ? (
-              <span className="chip shrink-0 whitespace-nowrap border-ink-600 bg-ink-800 text-paper-300">✓ {BAG[bag].label}</span>
-            ) : (
-              <button
-                type="button"
-                onClick={() => setChoosing(true)}
-                className="chip shrink-0 whitespace-nowrap border-frost-600/60 bg-frost-900 text-frost-100 active:scale-95"
-              >
-                + Add
-              </button>
-            )}
-          </div>
+          <button type="button" onClick={onWatch} className="chip shrink-0 whitespace-nowrap border-frost-600/60 bg-frost-900 text-frost-100 active:scale-95">
+            + Watchlist
+          </button>
         )}
       </div>
     </article>

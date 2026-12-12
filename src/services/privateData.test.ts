@@ -95,7 +95,7 @@ describe('monthly Bake Report', () => {
         { id: '4', symbol: 'BTC', at: new Date(2026, 10, 28).toISOString() }, // last month
       ],
       fearGreedHistory: [3, 10, 15, 19].map((d, i) => ({ t: new Date(2026, 11, d).getTime(), value: [20, 30, 60, 40][i] })),
-      evaluations: [ev('ASML', 'BLUE_RIBBON', 0.28), ev('NVDA', 'GOLDEN_BISCUIT', 0.2), ev('AAPL', 'STILL_BAKING', -0.1)],
+      evaluations: [ev('ASML', 'GOLDEN_BISCUIT', 0.28), ev('NVDA', 'GOLDEN_BISCUIT', 0.2), ev('AAPL', 'STILL_BAKING', -0.1)],
       traySymbols: new Set(['ASML', 'NVDA', 'AAPL']),
       now: NOW,
     });
@@ -109,9 +109,9 @@ describe('monthly Bake Report', () => {
     expect(r.secured.onFearfulDays).toBe(2);
     expect(r.mood?.average).toBe(38);
     expect(r.mood?.label).toBe('Fear');
-    expect(r.tierCounts.BLUE_RIBBON).toBe(1);
+    expect(r.tierCounts.GOLDEN_BISCUIT).toBe(2);
     expect(r.best.map((b) => b.symbol)).toEqual(['ASML', 'NVDA']);
-    expect(r.ribbons).toEqual(['ASML']);
+    expect(r.golden).toEqual(['ASML', 'NVDA']);
     expect(patienceLine(r)).toBe('2 of 3 secured on fearful days — buying when others hesitate.');
   });
 

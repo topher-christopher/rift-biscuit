@@ -28,7 +28,7 @@ const c = (symbol: string, over: Partial<PlayCandidate> = {}): PlayCandidate => 
 
 describe('best plays — personal ranking', () => {
   it('three goals: best overall, add to my bags, something new', () => {
-    const pool = [c('NVDA', { bag: 'SMALL_BAG' }), c('KO', { bag: 'FAT_BAG', badge: 'BLUE_RIBBON', entryStrength: 2.2 }), c('V', { bag: 'WATCHLIST' }), c('MCO', { bag: null })];
+    const pool = [c('NVDA', { bag: 'SMALL_BAG' }), c('KO', { bag: 'FAT_BAG', badge: 'GOLDEN_BISCUIT', entryStrength: 2.2 }), c('V', { bag: 'WATCHLIST' }), c('MCO', { bag: null })];
     expect(pool.filter((x) => matchesGoal(x, 'add')).map((x) => x.symbol)).toEqual(['NVDA', 'KO']);
     expect(pool.filter((x) => matchesGoal(x, 'new')).map((x) => x.symbol)).toEqual(['V', 'MCO']);
     expect(pool.filter((x) => matchesGoal(x, 'best'))).toHaveLength(4);
@@ -41,9 +41,9 @@ describe('best plays — personal ranking', () => {
     expect(w('WATCHLIST')).toBeGreaterThan(w(null));
   });
 
-  it('a fat bag is skipped unless it is a Blue Ribbon', () => {
-    expect(candidateWeight(c('NVDA', { bag: 'FAT_BAG', badge: 'GOLDEN_BISCUIT', entryStrength: 1.6 }))).toBe(0);
-    expect(candidateWeight(c('NVDA', { bag: 'FAT_BAG', badge: 'BLUE_RIBBON', entryStrength: 2.2 }))).toBeGreaterThan(0);
+  it('a fat bag is skipped unless it is a Golden Biscuit', () => {
+    expect(candidateWeight(c('NVDA', { bag: 'FAT_BAG', badge: 'WARM_BISCUIT', entryStrength: 0.6 }))).toBe(0);
+    expect(candidateWeight(c('NVDA', { bag: 'FAT_BAG', badge: 'GOLDEN_BISCUIT', entryStrength: 2.2 }))).toBeGreaterThan(0);
   });
 
   it('Buffett fit is computed, and it shapes the weight: Fits > Toss-up > Outside', () => {
@@ -87,7 +87,7 @@ describe('splitting any amount', () => {
   it('never allocates to Still Baking names, and reports skipped fat bags', () => {
     const plan = splitCash(300, [
       c('AAPL', { badge: 'STILL_BAKING', entryStrength: -0.6 }),
-      c('NVDA', { bag: 'FAT_BAG', badge: 'GOLDEN_BISCUIT', entryStrength: 1.6 }),
+      c('NVDA', { bag: 'FAT_BAG', badge: 'WARM_BISCUIT', entryStrength: 0.6 }),
       c('MSFT'),
     ]);
     expect(plan.lines.map((l) => l.symbol)).toEqual(['MSFT']);
@@ -116,9 +116,9 @@ describe('splitting any amount', () => {
   });
 
   it('copyable plan text names the app and the tier', () => {
-    const text = cashPlanText(splitCash(500, [c('NVDA', { badge: 'BLUE_RIBBON', entryStrength: 2.5 })]), new Date(2026, 11, 9));
+    const text = cashPlanText(splitCash(500, [c('NVDA', { badge: 'GOLDEN_BISCUIT', entryStrength: 2.5 })]), new Date(2026, 11, 9));
     expect(text).toMatch(/^Risk It for the Biscuit · Cash plan · \$500 · Dec 9, 2026/);
-    expect(text).toMatch(/\$500 NVDA — Blue Ribbon/);
+    expect(text).toMatch(/\$500 NVDA — Golden/);
   });
 });
 

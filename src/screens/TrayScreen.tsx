@@ -1,20 +1,49 @@
 import { useMemo, useState } from 'react';
 import { AssetCard } from '../components/AssetCard';
+import { ComparePlays } from '../components/ComparePlays';
 import { TrayHero } from '../components/TrayHero';
-import { holdFromMeta, QUALITY_LIST_SIZE } from '../data/universe';
+import { QUALITY_LIST_SIZE } from '../data/universe';
 import { useAppModel } from '../hooks/useAppModel';
-import { addHold } from '../services/userData';
+import { useStore } from '../lib/store';
+import { bakeReport } from '../services/bakeReport';
+import { addToWatchlist, pieBuyEvents, portfolioStore } from '../services/portfolioData';
 import { byDiscountDepth, isOnTray } from '../services/valuationEngine';
 
 type Filter = 'all' | 'stock' | 'crypto';
 
 /**
- * Tab 2 — The Warming Tray: the curated quality list, showing only names priced as Blue Ribbon,
- * Golden or Warm, best entry first. The same for everyone; the Invest tab is the personal view.
+ * Tab 2 — The Warming Tray: the curated quality list, showing only names priced as Golden or
+ * Warm, best entry first. The same for everyone; your pies are the personal view. Research lives
+ * here too: Compare two plays and the monthly Bake Report.
  */
-export function TrayScreen({ onOpen }: { onOpen: (symbol: string) => void }) {
-  const { metas, evaluations, market, holdBySymbol } = useAppModel();
+export function TrayScreen({
+  onOpen,
+  compareSeed,
+  onReport,
+}: {
+  onOpen: (symbol: string) => void;
+  compareSeed: { symbol: string; n: number } | null;
+  onReport: () => void;
+}) {
+  const { metas, evaluations, market, user } = useAppModel();
+  const { data: pies } = useStore(portfolioStore);
   const [filter, setFilter] = useState<Filter>('all');
+  const inPies = useMemo(() => {
+    const out: Record<string, 'held' | 'watch'> = {};
+    for (const p of pies.positions) if (p.pie !== 'core') out[`${p.pie === 'crypto' ? 'c' : 's'}:${p.symbol}`] = p.watch ? 'watch' : 'held';
+    return out;
+  }, [pies.positions]);
+  const pieStatus = (symbol: string, kind: 'stock' | 'crypto') => inPies[`${kind === 'crypto' ? 'c' : 's'}:${symbol}`] ?? null;
+  const report = useMemo(
+    () =>
+      bakeReport({
+        addLogs: [...user.data.addLogs, ...pieBuyEvents(pies.positions)],
+        fearGreedHistory: market.fearGreedHistory,
+        evaluations: Object.values(evaluations),
+        traySymbols: new Set(metas.filter((m) => m.inDiscovery).map((m) => m.symbol)),
+      }),
+    [user.data.addLogs, pies.positions, market.fearGreedHistory, evaluations, metas],
+  );
 
   const all = useMemo(
     () =>
@@ -27,7 +56,7 @@ export function TrayScreen({ onOpen }: { onOpen: (symbol: string) => void }) {
   const rows = all.filter((r) => filter === 'all' || r.meta.kind === filter);
   const onSale = rows.filter((r) => isOnTray(r.ev.badge));
   const baking = rows.length - onSale.length;
-  const heldOnTray = all.filter((r) => isOnTray(r.ev.badge) && holdBySymbol[r.meta.symbol]).length;
+  const heldOnTray = all.filter((r) => isOnTray(r.ev.badge) && pieStatus(r.meta.symbol, r.meta.kind) === 'held').length;
   const stocksDemo = Object.values(market.snapshots).some((s) => s.kind === 'stock' && s.source === 'mock');
 
   return (
@@ -55,8 +84,9 @@ export function TrayScreen({ onOpen }: { onOpen: (symbol: string) => void }) {
             tray; when it runs hot it goes back to “still baking”. So the count moves daily, but the list doesn’t.
           </p>
           <p>
-            Anyone using the app sees the same tray. Your <span className="text-paper-200">Invest</span> tab is the personal view: it re-ranks
-            everything using your bags, watchlist and Buffett fit. Anything you add to My Holds is checked by exactly the same rules.
+            Anyone using the app sees the same tray. <span className="text-paper-200">Pies</span> is the personal view: your holdings, targets and
+            where spare cash works best. Tap <span className="text-paper-200">+ Watchlist</span> on any card to track it there — every name in your
+            pies is checked by exactly the same rules.
           </p>
         </div>
       </details>
@@ -98,9 +128,9 @@ export function TrayScreen({ onOpen }: { onOpen: (symbol: string) => void }) {
               meta={meta}
               ev={ev}
               snap={snap}
-              bag={holdBySymbol[meta.symbol]?.bag ?? null}
+              inPies={pieStatus(meta.symbol, meta.kind)}
               onOpen={() => onOpen(meta.symbol)}
-              onAdd={(bag) => addHold(holdFromMeta(meta, bag))}
+              onWatch={() => addToWatchlist(meta.symbol, meta.kind, meta.name, meta.coingeckoId)}
             />
           ))}
         </div>
@@ -112,6 +142,21 @@ export function TrayScreen({ onOpen }: { onOpen: (symbol: string) => void }) {
           Patience; they’ll land on the tray when they cool.
         </p>
       )}
+
+      <button type="button" onClick={onReport} className="card flex w-full items-center justify-between gap-3 px-4 py-3.5 text-left active:bg-ink-800">
+        <span className="min-w-0">
+          <span className="label !text-frost-300">Bake Report · {report.monthLabel}</span>
+          <span className="mt-0.5 block text-[13px] leading-snug text-paper-300">
+            {report.secured.total} {report.secured.total === 1 ? 'buy' : 'buys'} logged{report.mood ? ` · mood ${report.mood.label.toLowerCase()}` : ''} · a
+            shareable monthly recap
+          </span>
+        </span>
+        <span className="text-paper-500" aria-hidden="true">
+          ›
+        </span>
+      </button>
+
+      <ComparePlays onOpen={onOpen} seed={compareSeed} />
     </div>
   );
 }

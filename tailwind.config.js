@@ -18,13 +18,12 @@ export default {
         // Validated as a categorical set on #16191b (CVD + normal-vision separation pass);
         // deliberately muted, so every use also carries a glyph and a label.
         tier: {
-          ribbon: '#8aaef5',
           golden: '#7fc49f',
           warm: '#c98446',
           baking: '#7c8fa3',
         },
-        // BLUE_RIBBON — the prize-winning top tier: cornflower blue
-        ribbon: {
+        // Cornflower blue accent — the "fearful = good for buyers" mood and the tax clock. Not a tier.
+        cornflower: {
           100: '#e4ebfd',
           200: '#c6d6fb',
           300: '#a8c1f8',

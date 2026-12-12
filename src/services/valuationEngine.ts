@@ -1,9 +1,8 @@
-// Valuation engine — the 4-tier scale.
+// Valuation engine — the 3-tier scale.
 //
 // Every asset gets ONE badge, best entry first:
-//   BLUE_RIBBON     – Dream Entry: at/below YOUR Dream Entry price, or an extreme discount
-//                     (capitulation-level) on a high-quality business
-//   GOLDEN_BISCUIT  – Amazing Entry: a strong discount to its fair-price anchor
+//   GOLDEN_BISCUIT  – Amazing Entry: a strong discount to its fair-price anchor on a proven
+//                     business, or at/below YOUR Dream Entry price. The top tier.
 //   WARM_BISCUIT    – DCA Only: roughly fair — fine for routine adds, no reason to rush
 //   STILL_BAKING    – Look Elsewhere: priced at a premium; new cash likely works harder elsewhere
 //
@@ -30,12 +29,12 @@ import { catalystLine, earningsCheck, priceVerdict, type VerdictContext } from '
 export { MOAT_SCORE };
 
 export const ENGINE = {
-  stock: { ribbon: 0.25, golden: 0.12, warm: -0.05, zoneDrop: 0.12 },
-  crypto: { ribbon: 0.35, golden: 0.2, warm: -0.1, zoneDrop: 0.2 },
-  /** Price within this band ABOVE your Dream Entry counts as Golden */
-  dreamGoldenBand: 0.08,
-  /** Minimum quality for each tier; below it the badge is capped one tier down */
-  qualityGate: { golden: 40, ribbon: 60 },
+  stock: { golden: 0.12, warm: -0.05, zoneDrop: 0.12 },
+  crypto: { golden: 0.2, warm: -0.1, zoneDrop: 0.2 },
+  /** Price within this band ABOVE your Dream Entry counts as Warm ("almost your price") */
+  dreamWarmBand: 0.08,
+  /** Minimum quality for Golden; below it the badge is capped at Warm */
+  qualityGate: { golden: 40 },
   /** Extreme fear (≤25) lowers crypto thresholds by this much; extreme greed (≥75) raises them */
   sentimentShift: 0.05,
   peWeight: 0.6,
@@ -45,8 +44,8 @@ export const ENGINE = {
 /** Curated speculative names lose this many quality points (keeps them out of the top tiers). */
 export const SPECULATIVE_PENALTY = 15;
 
-const TIER_RANK: Record<Badge, number> = { STILL_BAKING: 0, WARM_BISCUIT: 1, GOLDEN_BISCUIT: 2, BLUE_RIBBON: 3 };
-const RANK_TIER: Badge[] = ['STILL_BAKING', 'WARM_BISCUIT', 'GOLDEN_BISCUIT', 'BLUE_RIBBON'];
+const TIER_RANK: Record<Badge, number> = { STILL_BAKING: 0, WARM_BISCUIT: 1, GOLDEN_BISCUIT: 2 };
+const RANK_TIER: Badge[] = ['STILL_BAKING', 'WARM_BISCUIT', 'GOLDEN_BISCUIT'];
 export const tierRank = (b: Badge) => TIER_RANK[b];
 const minTier = (a: Badge, b: Badge): Badge => RANK_TIER[Math.min(TIER_RANK[a], TIER_RANK[b])];
 
@@ -109,18 +108,18 @@ export function thresholdsFor(kind: AssetMeta['kind'], fearGreed: FearGreed | nu
     if (fearGreed.value <= 25) shift = -ENGINE.sentimentShift;
     else if (fearGreed.value >= 75) shift = ENGINE.sentimentShift;
   }
-  return { ribbon: base.ribbon + shift, golden: base.golden + shift, warm: base.warm + shift, zoneDrop: base.zoneDrop };
+  return { golden: base.golden + shift, warm: base.warm + shift, zoneDrop: base.zoneDrop };
 }
 
 /**
- * Doneness Gauge position (0..1). Four equal zones — Still Baking · Warm · Golden · Blue Ribbon —
- * with entryStrength mapped piecewise-linearly into each.
+ * Doneness Gauge position (0..1). Three equal zones — Still Baking · Warm · Golden — with
+ * entryStrength mapped piecewise-linearly into each. The Golden zone fills up to strength 2.5.
  */
-export function donenessOf(strength: number, ribbonStrength: number): number {
-  if (strength < 0) return 0.25 * clamp(1 + strength / 1.5, 0, 1);
-  if (strength < 1) return 0.25 + 0.25 * strength;
-  if (strength < ribbonStrength) return 0.5 + (0.25 * (strength - 1)) / Math.max(ribbonStrength - 1, 0.01);
-  return 0.75 + 0.25 * clamp(strength - ribbonStrength, 0, 1);
+export function donenessOf(strength: number): number {
+  const third = 1 / 3;
+  if (strength < 0) return third * clamp(1 + strength / 1.5, 0, 1);
+  if (strength < 1) return third + third * strength;
+  return 2 * third + third * clamp((strength - 1) / 1.5, 0, 1);
 }
 
 export interface EvaluateInput {
@@ -148,7 +147,6 @@ export function evaluateAsset({ meta, snapshot: s, fearGreed, settings, now = Da
   const th = thresholdsFor(meta.kind, fearGreed);
   const discountPct = fair.fair ? (fair.fair - s.price) / fair.fair : null;
   const span = th.golden - th.warm;
-  const autoRibbonStrength = (th.ribbon - th.warm) / span;
 
   // ---- automated badge ----
   let autoBadge: Badge = 'STILL_BAKING';
@@ -156,14 +154,8 @@ export function evaluateAsset({ meta, snapshot: s, fearGreed, settings, now = Da
   let qualityCapped = false;
   if (discountPct != null) {
     autoStrength = (discountPct - th.warm) / span;
-    if (discountPct >= th.ribbon) autoBadge = 'BLUE_RIBBON';
-    else if (discountPct >= th.golden) autoBadge = 'GOLDEN_BISCUIT';
+    if (discountPct >= th.golden) autoBadge = 'GOLDEN_BISCUIT';
     else if (discountPct >= th.warm) autoBadge = 'WARM_BISCUIT';
-    if (autoBadge === 'BLUE_RIBBON' && qualityScore < ENGINE.qualityGate.ribbon) {
-      autoBadge = 'GOLDEN_BISCUIT';
-      qualityCapped = true;
-      autoStrength = Math.min(autoStrength, autoRibbonStrength - 0.01);
-    }
     if (autoBadge === 'GOLDEN_BISCUIT' && qualityScore < ENGINE.qualityGate.golden) {
       autoBadge = 'WARM_BISCUIT';
       qualityCapped = true;
@@ -171,20 +163,22 @@ export function evaluateAsset({ meta, snapshot: s, fearGreed, settings, now = Da
     }
   }
 
-  // ---- manual Dream Entry override (your personal Blue Ribbon price) ----
+  // ---- manual Dream Entry override (your personal Golden price) ----
   const dream = settings?.dreamEntryPrice && settings.dreamEntryPrice > 0 ? settings.dreamEntryPrice : null;
   let badge = autoBadge;
   let entryStrength = autoStrength;
-  let ribbonStrength = autoRibbonStrength;
   let badgeSource: 'auto' | 'dream' = 'auto';
   if (dream) {
     badgeSource = 'dream';
-    ribbonStrength = 2;
-    const upper = dream * (1 + ENGINE.dreamGoldenBand);
-    if (s.price <= upper) {
-      // Golden at 1..2 (upper band → dream), Blue Ribbon ≥ 2 (at or below dream)
-      entryStrength = 1 + (upper - s.price) / (upper - dream);
-      badge = s.price <= dream ? 'BLUE_RIBBON' : 'GOLDEN_BISCUIT';
+    const upper = dream * (1 + ENGINE.dreamWarmBand);
+    if (s.price <= dream) {
+      // At or below your price: Golden. Strength 1 at the dream, +1 for every band-width deeper.
+      badge = 'GOLDEN_BISCUIT';
+      entryStrength = 1 + Math.min(3, (dream - s.price) / (dream * ENGINE.dreamWarmBand));
+    } else if (s.price <= upper) {
+      // Almost there: Warm, strength 0.5 (top of the band) → ~1 (at the dream)
+      badge = 'WARM_BISCUIT';
+      entryStrength = Math.max(Math.min(autoStrength, 0.99), 0.5 + (0.49 * (upper - s.price)) / (upper - dream));
     } else {
       // Above your Dream band: the engine's view, but never better than Warm — you said you'd wait.
       badge = minTier(autoBadge, 'WARM_BISCUIT');
@@ -193,7 +187,6 @@ export function evaluateAsset({ meta, snapshot: s, fearGreed, settings, now = Da
   }
 
   const idealEntryPrice = dream ?? (fair.fair ? fair.fair * (1 - th.golden) : null);
-  const ribbonEntryPrice = dream ?? (fair.fair ? fair.fair * (1 - th.ribbon) : null);
   const dcaEntryPrice = fair.fair ? fair.fair * (1 - th.warm) : null;
   const buyZone = s.historyApprox
     ? null
@@ -210,6 +203,7 @@ export function evaluateAsset({ meta, snapshot: s, fearGreed, settings, now = Da
     sma200,
     drawdownPct,
     dreamEntryPrice: dream,
+    nearDream: dream != null && s.price > dream && s.price <= dream * (1 + ENGINE.dreamWarmBand),
   };
 
   return {
@@ -225,11 +219,9 @@ export function evaluateAsset({ meta, snapshot: s, fearGreed, settings, now = Da
     confidence: fair.confidence,
     discountPct,
     entryStrength,
-    ribbonStrength,
-    doneness: donenessOf(entryStrength, ribbonStrength),
+    doneness: donenessOf(entryStrength),
     valueScore: Math.round(clamp(35 + entryStrength * 30, 0, 100)),
     idealEntryPrice,
-    ribbonEntryPrice,
     dcaEntryPrice,
     dreamEntryPrice: dream,
     qualityScore,

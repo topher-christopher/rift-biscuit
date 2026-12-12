@@ -60,11 +60,10 @@ export function StatsDrawer({ ev, snap, fearGreed }: { ev: Evaluation; snap: Ass
         <Row
           label="Quality score"
           value={`${ev.qualityScore}/100`}
-          hint={ev.qualityCapped ? 'below a tier gate — capped one tier down' : `70% fundamentals + 30% moat (${ev.moat.toLowerCase()})`}
+          hint={ev.qualityCapped ? 'below the golden gate — capped at Warm' : `70% fundamentals + 30% moat (${ev.moat.toLowerCase()})`}
         />
         <Row label="Warm line (DCA from here)" value={formatPrice(ev.dcaEntryPrice)} hint="fair × (1 − warm threshold)" />
         <Row label="Golden line" value={formatPrice(ev.idealEntryPrice)} hint={ev.badgeSource === 'dream' ? 'your Dream Entry' : 'fair × (1 − golden threshold)'} />
-        {ev.badgeSource !== 'dream' && <Row label="Blue Ribbon line" value={formatPrice(ev.ribbonEntryPrice)} hint="fair × (1 − blue ribbon threshold)" />}
         {snap.kind === 'stock' && (
           <>
             <Row label="Gross margin" value={formatPct(f?.grossMargin, 1, false)} />

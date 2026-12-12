@@ -37,6 +37,19 @@ export function getMarkets(ids: string[]): Promise<CoinMarket[]> {
   );
 }
 
+interface SearchResult {
+  coins?: Array<{ id: string; symbol: string; name: string; market_cap_rank: number | null }>;
+}
+
+/** Find a coin's CoinGecko id from its ticker: exact symbol match, largest market cap first. */
+export async function searchCoinId(symbol: string): Promise<{ id: string; name: string } | null> {
+  const data = await limit(() => fetchJson<SearchResult>(url('/search', { query: symbol })));
+  const hits = (data.coins ?? [])
+    .filter((c) => c.symbol?.toUpperCase() === symbol.toUpperCase())
+    .sort((a, b) => (a.market_cap_rank ?? 1e9) - (b.market_cap_rank ?? 1e9));
+  return hits[0] ? { id: hits[0].id, name: hits[0].name } : null;
+}
+
 interface MarketChart {
   prices: [number, number][];
 }

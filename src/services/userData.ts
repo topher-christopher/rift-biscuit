@@ -1,7 +1,7 @@
 // Private, per-phone data: your holds (watchlist / small bag / fat bag, optional entry price and
 // buy date), Dream Entry prices, "Secured the Biscuit" logs, notes and tax estimates. It lives
 // ONLY in this phone's localStorage — nothing about what you hold is ever sent anywhere.
-import { UNIVERSE_BY_SYMBOL, holdFromMeta } from '../data/universe';
+import { KNOWN_COINGECKO_IDS, UNIVERSE_BY_SYMBOL, holdFromMeta } from '../data/universe';
 import { extractUrl, uid } from '../lib/format';
 import { readLocal, writeLocal } from '../lib/storage';
 import { Store } from '../lib/store';
@@ -67,6 +67,53 @@ export function completeOnboarding(symbols: string[]): void {
       .map((s) => holdFromMeta(UNIVERSE_BY_SYMBOL[s], 'SMALL_BAG'));
     return { ...d, onboarded: true, holds: [...d.holds, ...add] };
   });
+}
+
+/**
+ * Keep My Holds in step with the Pies tab: every stock / coin in a pie becomes a hold (watchlist
+ * names as Watchlist, the rest as a Small bag) so it gets a Buffett read, a detail sheet and a place
+ * in your best plays. Only ever adds or upgrades — never removes, never downgrades a bag — and only
+ * fills an entry price / buy date you haven't set yourself.
+ */
+export function syncHoldsFromPies(
+  items: Array<{ symbol: string; name: string; kind: Hold['kind']; coingeckoId?: string | null; held: boolean; avgCost: number | null; firstBuy: string | null }>,
+): void {
+  const d = userStore.getState().data;
+  const holds = [...d.holds];
+  let changed = false;
+  for (const it of items) {
+    const i = holds.findIndex((h) => h.symbol === it.symbol);
+    const bag: BagSize = it.held ? 'SMALL_BAG' : 'WATCHLIST';
+    if (i < 0) {
+      const meta = UNIVERSE_BY_SYMBOL[it.symbol];
+      const hold: Hold = meta
+        ? holdFromMeta(meta, bag)
+        : {
+            symbol: it.symbol,
+            name: it.name,
+            kind: it.kind,
+            coingeckoId: it.coingeckoId ?? KNOWN_COINGECKO_IDS[it.symbol] ?? null,
+            addedAt: new Date().toISOString(),
+            bag,
+            entryPrice: null,
+            boughtAt: null,
+            forever: false,
+          };
+      holds.push({ ...hold, entryPrice: it.avgCost, boughtAt: it.firstBuy });
+      changed = true;
+      continue;
+    }
+    const h = holds[i];
+    const next = { ...h };
+    if (it.held && h.bag === 'WATCHLIST') next.bag = 'SMALL_BAG';
+    if (h.entryPrice == null && it.avgCost) next.entryPrice = it.avgCost;
+    if (h.boughtAt == null && it.firstBuy) next.boughtAt = it.firstBuy;
+    if (next.bag !== h.bag || next.entryPrice !== h.entryPrice || next.boughtAt !== h.boughtAt) {
+      holds[i] = next;
+      changed = true;
+    }
+  }
+  if (changed || !d.onboarded) commit((x) => ({ ...x, onboarded: true, holds }));
 }
 
 // ---------------- per-asset settings ----------------

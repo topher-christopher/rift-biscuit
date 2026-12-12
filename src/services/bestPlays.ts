@@ -31,9 +31,9 @@ export interface PlayCandidate {
 export type Goal = 'best' | 'add' | 'new';
 
 export const PLAYS = {
-  badgeMult: { BLUE_RIBBON: 3, GOLDEN_BISCUIT: 2, WARM_BISCUIT: 1, STILL_BAKING: 0 } as Record<Badge, number>,
-  /** Bag multipliers. A FAT_BAG only counts when the price earns a Blue Ribbon. */
-  bagMult: { NEW: 1, WATCHLIST: 1.1, SMALL_BAG: 1.2, FAT_BAG_RIBBON: 0.5 },
+  badgeMult: { GOLDEN_BISCUIT: 2, WARM_BISCUIT: 1, STILL_BAKING: 0 } as Record<Badge, number>,
+  /** Bag multipliers. A FAT_BAG only counts when the price earns a Golden Biscuit. */
+  bagMult: { NEW: 1, WATCHLIST: 1.1, SMALL_BAG: 1.2, FAT_BAG_GOLDEN: 0.5 },
   fitMult: { FITS: 1, TOSS_UP: 0.85, OUTSIDE: 0.6 } as Record<FitVerdict, number>,
   /** Added within this many days → spread entries over time */
   recentDays: 7,
@@ -54,8 +54,8 @@ export function candidateWeight(c: PlayCandidate): number {
   if (c.bag === 'WATCHLIST') bag = PLAYS.bagMult.WATCHLIST;
   else if (c.bag === 'SMALL_BAG') bag = PLAYS.bagMult.SMALL_BAG;
   else if (c.bag === 'FAT_BAG') {
-    if (c.badge !== 'BLUE_RIBBON') return 0;
-    bag = PLAYS.bagMult.FAT_BAG_RIBBON;
+    if (c.badge !== 'GOLDEN_BISCUIT') return 0;
+    bag = PLAYS.bagMult.FAT_BAG_GOLDEN;
   }
   const depth = clamp(c.entryStrength, 0.1, 3);
   const quality = 0.5 + clamp(c.qualityScore, 0, 100) / 200;
@@ -65,7 +65,7 @@ export function candidateWeight(c: PlayCandidate): number {
 
 export function skipReason(c: PlayCandidate): SkipReason | null {
   if (c.badge === 'STILL_BAKING') return 'still-baking';
-  if (c.bag === 'FAT_BAG' && c.badge !== 'BLUE_RIBBON') return 'fat-bag';
+  if (c.bag === 'FAT_BAG' && c.badge !== 'GOLDEN_BISCUIT') return 'fat-bag';
   return null;
 }
 
@@ -82,7 +82,6 @@ export const GOAL_TEXT: Record<Goal, { label: string; hint: string }> = {
 };
 
 const TIER_SHORT: Record<Badge, string> = {
-  BLUE_RIBBON: 'Blue Ribbon',
   GOLDEN_BISCUIT: 'Golden',
   WARM_BISCUIT: 'Warm',
   STILL_BAKING: 'Still baking',
@@ -94,7 +93,7 @@ const FIT_SHORT: Record<FitVerdict, string> = { FITS: 'fits Buffett', TOSS_UP: '
 export function reasonsFor(c: PlayCandidate): string[] {
   const out: string[] = [];
   if (c.badgeSource === 'dream') {
-    out.push(c.badge === 'BLUE_RIBBON' ? 'at your Dream Entry' : 'near your Dream Entry');
+    out.push(c.badge === 'GOLDEN_BISCUIT' ? 'at your Dream Entry' : 'near your Dream Entry');
   } else if (c.discountPct != null && c.discountPct > 0.005) {
     out.push(`${formatPct(c.discountPct * 100, 0, false)} below fair`);
   } else {
@@ -102,7 +101,7 @@ export function reasonsFor(c: PlayCandidate): string[] {
   }
   if (c.bag === 'SMALL_BAG') out.push('building your small bag');
   else if (c.bag === 'WATCHLIST') out.push('on your watchlist');
-  else if (c.bag === 'FAT_BAG') out.push('fat bag — Blue Ribbon only');
+  else if (c.bag === 'FAT_BAG') out.push('fat bag — Golden only');
   else out.push('new idea');
   if (c.fit !== 'FITS' || c.moat === 'FORTRESS') out.push(c.fit === 'FITS' ? 'fortress moat' : FIT_SHORT[c.fit]);
   if (c.daysSinceSecured != null && c.daysSinceSecured < PLAYS.recentDays) {
@@ -242,7 +241,7 @@ const MOAT_RANK: Record<Moat, number> = { FORTRESS: 3, WIDE: 2, NARROW: 1 };
 const MOAT_TEXT: Record<Moat, string> = { FORTRESS: 'Fortress', WIDE: 'Wide', NARROW: 'Narrow' };
 const FIT_RANK: Record<FitVerdict, number> = { FITS: 3, TOSS_UP: 2, OUTSIDE: 1 };
 const FIT_TEXT: Record<FitVerdict, string> = { FITS: 'Fits', TOSS_UP: 'Toss-up', OUTSIDE: 'Outside' };
-const TIER_RANK: Record<Badge, number> = { STILL_BAKING: 0, WARM_BISCUIT: 1, GOLDEN_BISCUIT: 2, BLUE_RIBBON: 3 };
+const TIER_RANK: Record<Badge, number> = { STILL_BAKING: 0, WARM_BISCUIT: 1, GOLDEN_BISCUIT: 2 };
 
 const cmp = (a: number, b: number, eps = 0): 'a' | 'b' | null => (a > b + eps ? 'a' : b > a + eps ? 'b' : null);
 const bagNeed = (p: BagSize | null) => (p === 'SMALL_BAG' ? 3 : p === 'WATCHLIST' ? 2 : p === null ? 2 : 0);

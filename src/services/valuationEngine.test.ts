@@ -46,7 +46,7 @@ const META: AssetMeta = {
 const fng = (value: number): FearGreed => ({ value, label: 'x', updatedAt: NOW });
 const dream = (price: number) => ({ symbol: 'TEST', dreamEntryPrice: price });
 
-describe('valuation engine — the 4-tier scale', () => {
+describe('valuation engine — the 3-tier scale', () => {
   it('fair price blends P/E reversion (60%) and the 200-day SMA (40%)', () => {
     // P/E 25 vs median 20 at $100 → P/E anchor $80; SMA $100 → fair = 0.6*80 + 0.4*100 = 88
     const ev = evaluateAsset({ meta: META, snapshot: stock(100, { fundamentals: { pe: 25, peMedian5y: 20 } }), fearGreed: null, now: NOW });
@@ -58,34 +58,35 @@ describe('valuation engine — the 4-tier scale', () => {
     // P/E 16 vs 20 at $90 → anchor 112.5; SMA 100 → fair 107.5 → discount ≈ 16.3%
     const ev = evaluateAsset({ meta: META, snapshot: stock(90, { fundamentals: { pe: 16, peMedian5y: 20, ...STRONG } }), fearGreed: null, now: NOW });
     expect(ev.discountPct!).toBeGreaterThan(ENGINE.stock.golden);
-    expect(ev.discountPct!).toBeLessThan(ENGINE.stock.ribbon);
     expect(ev.badge).toBe('GOLDEN_BISCUIT');
     expect(ev.entryStrength).toBeGreaterThanOrEqual(1);
+    expect(ev.doneness).toBeGreaterThanOrEqual(2 / 3);
+    expect(ev.dcaEntryPrice!).toBeGreaterThan(ev.idealEntryPrice!);
   });
 
-  it('BLUE_RIBBON on a capitulation-level discount for a high-quality business', () => {
+  it('a capitulation-level discount is still Golden (the top tier) — just deeper on the gauge', () => {
     // P/E 12 vs 20 at $75 → anchor 125; SMA 100 → fair 115 → discount ≈ 34.8%
-    const ev = evaluateAsset({ meta: META, snapshot: stock(75, { fundamentals: { pe: 12, peMedian5y: 20, ...STRONG } }), fearGreed: null, now: NOW });
-    expect(ev.discountPct!).toBeGreaterThan(ENGINE.stock.ribbon);
-    expect(ev.qualityScore).toBeGreaterThanOrEqual(ENGINE.qualityGate.ribbon);
-    expect(ev.badge).toBe('BLUE_RIBBON');
-    expect(ev.doneness).toBeGreaterThanOrEqual(0.75);
-    expect(ev.ribbonEntryPrice!).toBeLessThan(ev.idealEntryPrice!);
-    expect(ev.dcaEntryPrice!).toBeGreaterThan(ev.idealEntryPrice!);
+    const golden = evaluateAsset({ meta: META, snapshot: stock(90, { fundamentals: { pe: 16, peMedian5y: 20, ...STRONG } }), fearGreed: null, now: NOW });
+    const deep = evaluateAsset({ meta: META, snapshot: stock(75, { fundamentals: { pe: 12, peMedian5y: 20, ...STRONG } }), fearGreed: null, now: NOW });
+    expect(deep.discountPct!).toBeGreaterThan(0.3);
+    expect(deep.badge).toBe('GOLDEN_BISCUIT');
+    expect(deep.entryStrength).toBeGreaterThan(golden.entryStrength);
+    expect(deep.doneness).toBeGreaterThan(golden.doneness);
+    expect((deep.badge as string) === 'BLUE_RIBBON').toBe(false);
   });
 
   it('WARM_BISCUIT around fair value, STILL_BAKING at a premium', () => {
     const fairEv = evaluateAsset({ meta: META, snapshot: stock(100), fearGreed: null, now: NOW });
     expect(fairEv.badge).toBe('WARM_BISCUIT');
-    expect(fairEv.doneness).toBeGreaterThanOrEqual(0.25);
-    expect(fairEv.doneness).toBeLessThan(0.5);
+    expect(fairEv.doneness).toBeGreaterThanOrEqual(1 / 3);
+    expect(fairEv.doneness).toBeLessThan(2 / 3);
     const pricey = evaluateAsset({ meta: META, snapshot: stock(100, { fundamentals: { pe: 30, peMedian5y: 20 } }), fearGreed: null, now: NOW });
     expect(pricey.badge).toBe('STILL_BAKING');
     expect(pricey.entryStrength).toBeLessThan(0);
-    expect(pricey.doneness).toBeLessThan(0.25);
+    expect(pricey.doneness).toBeLessThan(1 / 3);
   });
 
-  it('quality gates: an unproven business is capped one tier down', () => {
+  it('quality gate: an unproven business is capped at Warm', () => {
     const weak = { pe: 12, peMedian5y: 20, roe: 2, operatingMargin: 1, netMargin: -5, revenueGrowth: -3, debtToEquity: 4 };
     const spec: AssetMeta = { ...META, conviction: 'speculative', defaultMoat: 'NARROW', moatSources: [], since: 2018 };
     const ev = evaluateAsset({ meta: spec, snapshot: stock(75, { fundamentals: weak }), fearGreed: null, now: NOW });
@@ -95,7 +96,7 @@ describe('valuation engine — the 4-tier scale', () => {
     expect(ev.moat).toBe('NARROW');
     expect(ev.explanations.priceVerdictPlainEnglish).toMatch(/quality isn’t proven/);
 
-    // Middling quality: deep enough for Blue Ribbon, good enough for Golden only
+    // Middling quality (a narrow-moat crypto, 45) clears the golden gate
     const mid: AssetMeta = { ...META, kind: 'crypto', defaultMoat: 'NARROW' };
     const crypto = evaluateAsset({
       meta: mid,
@@ -105,16 +106,18 @@ describe('valuation engine — the 4-tier scale', () => {
     });
     expect(crypto.qualityScore).toBe(MOAT_SCORE.NARROW);
     expect(crypto.badge).toBe('GOLDEN_BISCUIT');
-    expect(crypto.qualityCapped).toBe(true);
+    expect(crypto.qualityCapped).toBe(false);
   });
 
-  it('the Moat Check (not a setting) feeds quality, and can lift a gate', () => {
+  it('the Moat Check (not a setting) feeds quality, and can lift the gate', () => {
     const base = { snapshot: { ...stock(60), kind: 'crypto' as const, fundamentals: undefined }, fearGreed: fng(50), now: NOW };
-    expect(evaluateAsset({ ...base, meta: { ...META, kind: 'crypto', defaultMoat: 'NARROW' } }).badge).toBe('GOLDEN_BISCUIT');
-    const fortress = evaluateAsset({ ...base, meta: { ...META, kind: 'crypto', defaultMoat: 'FORTRESS' } });
+    const speculative = evaluateAsset({ ...base, meta: { ...META, kind: 'crypto', conviction: 'speculative', defaultMoat: 'NARROW' } });
+    expect(speculative.qualityScore).toBeLessThan(ENGINE.qualityGate.golden);
+    expect(speculative.badge).toBe('WARM_BISCUIT');
+    const fortress = evaluateAsset({ ...base, meta: { ...META, kind: 'crypto', conviction: 'speculative', defaultMoat: 'FORTRESS' } });
     expect(fortress.moat).toBe('FORTRESS');
     expect(fortress.moatCheck.clarity).toBe('curated');
-    expect(fortress.badge).toBe('BLUE_RIBBON');
+    expect(fortress.badge).toBe('GOLDEN_BISCUIT');
   });
 
   it('every evaluation carries a computed Buffett fit with evidence', () => {
@@ -123,13 +126,18 @@ describe('valuation engine — the 4-tier scale', () => {
     expect(ev.fit.evidence.length).toBeGreaterThanOrEqual(4);
   });
 
-  it('Dream Entry: at/below → Blue Ribbon, within 8% → Golden, above → engine but never better than Warm', () => {
+  it('Dream Entry: at/below → Golden, within 8% → Warm, above → engine but never better than Warm', () => {
     const base = { meta: META, fearGreed: null, now: NOW };
     const at = evaluateAsset({ ...base, snapshot: stock(100), settings: dream(100) });
-    expect(at.badge).toBe('BLUE_RIBBON');
+    expect(at.badge).toBe('GOLDEN_BISCUIT');
     expect(at.badgeSource).toBe('dream');
     expect(at.idealEntryPrice).toBe(100);
-    expect(evaluateAsset({ ...base, snapshot: stock(105), settings: dream(100) }).badge).toBe('GOLDEN_BISCUIT');
+    expect(at.explanations.priceVerdictPlainEnglish).toMatch(/your dream price and it’s here/);
+    const below = evaluateAsset({ ...base, snapshot: stock(92), settings: dream(100) });
+    expect(below.entryStrength).toBeGreaterThan(at.entryStrength);
+    const near = evaluateAsset({ ...base, snapshot: stock(105, { fundamentals: { pe: 30, peMedian5y: 20 } }), settings: dream(100) });
+    expect(near.badge).toBe('WARM_BISCUIT');
+    expect(near.explanations.priceVerdictPlainEnglish).toMatch(/within a whisker/);
 
     // Engine says Golden at $90, but you're holding out for $70
     const cheap = { fundamentals: { pe: 16, peMedian5y: 20, ...STRONG } };
@@ -143,7 +151,7 @@ describe('valuation engine — the 4-tier scale', () => {
 
   it('extreme fear lowers crypto thresholds; extreme greed raises them; stocks unaffected', () => {
     expect(thresholdsFor('crypto', fng(10)).golden).toBeCloseTo(ENGINE.crypto.golden - ENGINE.sentimentShift);
-    expect(thresholdsFor('crypto', fng(10)).ribbon).toBeCloseTo(ENGINE.crypto.ribbon - ENGINE.sentimentShift);
+    expect(thresholdsFor('crypto', fng(10)).warm).toBeCloseTo(ENGINE.crypto.warm - ENGINE.sentimentShift);
     expect(thresholdsFor('crypto', fng(90)).golden).toBeCloseTo(ENGINE.crypto.golden + ENGINE.sentimentShift);
     expect(thresholdsFor('stock', fng(10)).golden).toBe(ENGINE.stock.golden);
   });
@@ -159,13 +167,12 @@ describe('valuation engine — the 4-tier scale', () => {
     expect(computeQuality({ ...META, kind: 'crypto', conviction: 'speculative', defaultMoat: 'NARROW' })).toBe(30);
   });
 
-  it('the Doneness Gauge is monotonic and splits into four equal zones', () => {
-    const ds = 1.8;
-    const samples = [-3, -1, -0.01, 0, 0.5, 0.99, 1, 1.4, 1.79, 1.8, 2.5, 5].map((s) => donenessOf(s, ds));
+  it('the Doneness Gauge is monotonic and splits into three equal zones', () => {
+    const samples = [-3, -1, -0.01, 0, 0.5, 0.99, 1, 1.4, 1.79, 1.8, 2.5, 5].map((s) => donenessOf(s));
     expect(samples.every((v, i) => i === 0 || v >= samples[i - 1])).toBe(true);
-    expect(donenessOf(0, ds)).toBeCloseTo(0.25);
-    expect(donenessOf(1, ds)).toBeCloseTo(0.5);
-    expect(donenessOf(ds, ds)).toBeCloseTo(0.75);
+    expect(donenessOf(0)).toBeCloseTo(1 / 3);
+    expect(donenessOf(1)).toBeCloseTo(2 / 3);
+    expect(donenessOf(2.5)).toBeCloseTo(1);
     expect(Math.min(...samples)).toBeGreaterThanOrEqual(0);
     expect(Math.max(...samples)).toBeLessThanOrEqual(1);
   });
@@ -215,11 +222,11 @@ describe('plain-English translator', () => {
 });
 
 describe('demo data', () => {
-  it('shows all four tiers so the app demos well without keys', () => {
+  it('shows all three tiers so the app demos well without keys', () => {
     const badges = new Set(
       UNIVERSE.map((m) => evaluateAsset({ meta: m, snapshot: mockSnapshot(m.symbol, m.kind, NOW), fearGreed: MOCK_FEAR_GREED, now: NOW }).badge),
     );
-    expect(badges).toEqual(new Set(['BLUE_RIBBON', 'GOLDEN_BISCUIT', 'WARM_BISCUIT', 'STILL_BAKING']));
+    expect(badges).toEqual(new Set(['GOLDEN_BISCUIT', 'WARM_BISCUIT', 'STILL_BAKING']));
   });
 
   it('the quality list has ~30 names and every one carries a track record and moat sources', () => {

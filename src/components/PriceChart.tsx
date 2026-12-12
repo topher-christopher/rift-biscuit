@@ -7,8 +7,6 @@ interface Props {
   history: PricePoint[];
   ideal: number | null;
   idealLabel: string;
-  /** Optional dotted Blue Ribbon line (hidden when it equals the ideal line, e.g. a Dream Entry) */
-  ribbon?: number | null;
   approx?: boolean;
 }
 
@@ -19,8 +17,8 @@ const RANGES = [
   { key: '1Y', days: 365 },
 ] as const;
 
-/** Detail-sheet chart: single series, dashed Golden line + dotted Blue Ribbon line, touch/hover crosshair. */
-export function PriceChart({ history, ideal, idealLabel, ribbon = null, approx = false }: Props) {
+/** Detail-sheet chart: single series, dashed Golden (or Dream) line, touch/hover crosshair. */
+export function PriceChart({ history, ideal, idealLabel, approx = false }: Props) {
   const [range, setRange] = useState<(typeof RANGES)[number]['key']>('6M');
   const [hover, setHover] = useState<number | null>(null);
   const ref = useRef<HTMLDivElement>(null);
@@ -34,12 +32,10 @@ export function PriceChart({ history, ideal, idealLabel, ribbon = null, approx =
   const closes = pts.map((p) => p.close);
   let lo = Math.min(...closes);
   let hi = Math.max(...closes);
-  const showRibbon = ribbon != null && Number.isFinite(ribbon) && ribbon !== ideal;
   if (ideal != null) {
     lo = Math.min(lo, ideal);
     hi = Math.max(hi, ideal);
   }
-  if (showRibbon) lo = Math.min(lo, ribbon!);
   const pad = (hi - lo) * 0.08 || 1;
   lo -= pad;
   hi += pad;
@@ -58,7 +54,6 @@ export function PriceChart({ history, ideal, idealLabel, ribbon = null, approx =
   const hp = hover != null ? pts[hover] : null;
   const hx = hover != null ? (x(hover) / W) * 100 : 0;
   const idealY = ideal != null ? (y(ideal) / H) * 100 : null;
-  const ribbonY = showRibbon ? (y(ribbon!) / H) * 100 : null;
   const first = pts[0].close;
   const last = pts[pts.length - 1].close;
 
@@ -110,7 +105,7 @@ export function PriceChart({ history, ideal, idealLabel, ribbon = null, approx =
           preserveAspectRatio="none"
           className="block h-[150px] w-full"
           role="img"
-          aria-label={`Price over ${range}${ideal ? `, ${idealLabel.toLowerCase()} line ${formatPrice(ideal)}` : ''}${showRibbon ? `, blue ribbon line ${formatPrice(ribbon)}` : ''}`}
+          aria-label={`Price over ${range}${ideal ? `, ${idealLabel.toLowerCase()} line ${formatPrice(ideal)}` : ''}`}
         >
           <path d={area} fill="#c3cbc7" fillOpacity={0.05} />
           {ideal != null && (
@@ -122,20 +117,6 @@ export function PriceChart({ history, ideal, idealLabel, ribbon = null, approx =
               stroke="#7fc49f"
               strokeWidth={1.25}
               strokeDasharray="5 5"
-              vectorEffect="non-scaling-stroke"
-            />
-          )}
-          {showRibbon && (
-            <line
-              x1={0}
-              x2={W}
-              y1={y(ribbon!)}
-              y2={y(ribbon!)}
-              stroke="#8aaef5"
-              strokeOpacity={0.7}
-              strokeWidth={1.25}
-              strokeDasharray="1.5 4"
-              strokeLinecap="round"
               vectorEffect="non-scaling-stroke"
             />
           )}
@@ -164,14 +145,6 @@ export function PriceChart({ history, ideal, idealLabel, ribbon = null, approx =
             style={{ top: `${idealY}%` }}
           >
             {idealLabel} {formatPrice(ideal)}
-          </span>
-        )}
-        {ribbonY != null && (
-          <span
-            className="pointer-events-none absolute left-0 translate-y-[20%] rounded bg-ink-850/90 px-1 text-[11px] font-medium text-ribbon-300"
-            style={{ top: `${ribbonY}%` }}
-          >
-            Blue Ribbon {formatPrice(ribbon)}
           </span>
         )}
       </div>

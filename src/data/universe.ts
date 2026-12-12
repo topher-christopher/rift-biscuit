@@ -523,6 +523,23 @@ export const KNOWN_COINGECKO_IDS: Record<string, string> = {
 /** Pre-ticked on the first-run "What do you already own?" sheet. Untick anything you don't own. */
 export const DEFAULT_HOLD_SYMBOLS = ['BTC', 'ETH', 'AVAX', 'NVDA', 'AAPL', 'NFLX', 'AMZN', 'GOOGL'];
 
+/**
+ * The stock market's pulse: SPY tracks the S&P 500. Fetched with everything else (Finnhub when keyed,
+ * demo otherwise) but never shown on the tray or ranked — it only feeds the market-weather drawer.
+ */
+export const MARKET_INDEX: AssetMeta = {
+  symbol: 'SPY',
+  name: 'S&P 500 (SPY)',
+  kind: 'stock',
+  sector: 'Index fund',
+  conviction: 'core',
+  defaultMoat: 'WIDE',
+  moatSources: ['scale'],
+  since: 1993,
+  defaultThesis: ['The 500 largest U.S. companies in one fund.', 'Weighted by size, rebalanced automatically.', 'The usual yardstick for "the market".'],
+  inDiscovery: false,
+};
+
 /** How many names are on the curated quality list. */
 export const QUALITY_LIST_SIZE = UNIVERSE.filter((m) => m.inDiscovery).length;
 

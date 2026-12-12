@@ -4,6 +4,7 @@ import { useAppModel } from '../hooks/useAppModel';
 import { copyText } from '../lib/clipboard';
 import { aiEnabled } from '../services/aiEnhancer';
 import { exportBackup, importBackup, resetAllData, setChefName, setTaxRates, userStore } from '../services/userData';
+import { resyncHolds } from '../services/portfolioData';
 import { BottomSheet } from './BottomSheet';
 
 function isStandalone(): boolean {
@@ -25,7 +26,7 @@ function Row({ label, value, ok }: { label: string; value: string; ok: boolean }
 }
 
 /** Settings: name on share cards, tax estimates, backup/restore (data is local-only), data sources, install, reset. */
-export function SettingsSheet({ open, onClose, onRerunWelcome }: { open: boolean; onClose: () => void; onRerunWelcome: () => void }) {
+export function SettingsSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { user, market } = useAppModel();
   const [name, setName] = useState(user.data.profile.chefName);
   const [taxShort, setTaxShort] = useState(String(user.data.profile.taxShortPct));
@@ -71,8 +72,9 @@ export function SettingsSheet({ open, onClose, onRerunWelcome }: { open: boolean
     <BottomSheet open={open} onClose={onClose} title="Settings">
       <h2 className="text-xl font-bold text-paper-50">Settings</h2>
       <p className="mt-1 text-[13px] leading-snug text-paper-400">
-        Everything you enter lives only on this phone: {plural(holds.length, 'hold')}, {plural(addLogs.length, 'secured log')},{' '}
-        {plural(notes.length, 'note')}.
+        Everything you enter lives only on this phone. This backup covers your research: {plural(notes.length, 'note')}, Dream Entries,
+        tax estimates{addLogs.length ? ` and ${plural(addLogs.length, 'older secured log')}` : ''}. Your pies (lots, targets, guardrails) have their own
+        Export / Import on the Pies tab ({plural(holds.length, 'ticker')} tracked).
       </p>
 
       <section className="mt-5">
@@ -191,26 +193,16 @@ export function SettingsSheet({ open, onClose, onRerunWelcome }: { open: boolean
       <section className="mt-6 space-y-1 pb-2">
         <button
           type="button"
-          className="btn-ghost w-full text-[13px]"
-          onClick={() => {
-            onClose();
-            onRerunWelcome();
-          }}
-        >
-          Show the welcome pantry picker again
-        </button>
-        <button
-          type="button"
           className="btn-ghost w-full text-[13px] text-paper-500"
           onClick={() => {
-            if (window.confirm('Erase all holds, notes, Dream Entries and logs on this phone? Save a backup first if unsure.')) {
+            if (window.confirm('Erase notes, Dream Entries, tax estimates and logs on this phone? Your pies stay (reset those in Pies → Guardrails). Save a backup first if unsure.')) {
               resetAllData();
+              resyncHolds();
               onClose();
-              onRerunWelcome();
             }
           }}
         >
-          Start over (erase this phone’s data)
+          Start over (erase research data)
         </button>
       </section>
     </BottomSheet>

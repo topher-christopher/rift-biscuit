@@ -1,58 +1,25 @@
-import { useState } from 'react';
 import { shortDate } from '../lib/format';
-import type { DataSource, FearGreed, FearGreedPoint } from '../types';
+import type { FearGreed, FearGreedPoint } from '../types';
 import { BottomSheet } from './BottomSheet';
 
+// Crypto mood (Fear & Greed) pieces, shared by the market-weather drawer.
 // Mood maps onto biscuit doneness: fear = biscuit weather (best entries), greed = still baking.
 export const MOOD_GRADIENT = 'linear-gradient(90deg, #8aaef5 0%, #7fc49f 28%, #c98446 52%, #7c8fa3 78%, #7c8fa3 100%)';
 
 export function moodCopy(v: number): { tag: string; line: string; tone: string } {
-  if (v <= 25) return { tag: 'Biscuit weather', line: 'Fear has historically meant better long-term entries.', tone: 'text-ribbon-300' };
+  if (v <= 25) return { tag: 'Biscuit weather', line: 'Fear has historically meant better long-term entries.', tone: 'text-cornflower-300' };
   if (v <= 45) return { tag: 'Good baking weather', line: 'Nervous markets tend to put good businesses on sale.', tone: 'text-sage-300' };
   if (v <= 55) return { tag: 'Steady oven', line: 'Neutral mood — stick to the plan.', tone: 'text-paper-200' };
   if (v < 75) return { tag: 'Getting warm', line: 'Optimism is rising — be choosy with new cash.', tone: 'text-honey-300' };
   return { tag: 'Still baking', line: 'Everyone’s hungry — let prices come to you.', tone: 'text-mist-300' };
 }
 
-function Marker({ value }: { value: number }) {
+export function Marker({ value }: { value: number }) {
   return (
     <span
       className="mood-pulse absolute top-1/2 h-3.5 w-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-ink-900 bg-paper-50 text-frost-200"
       style={{ left: `${Math.min(98, Math.max(2, value))}%` }}
     />
-  );
-}
-
-/** Slim, always-visible market-mood bar under the header. Tap for the why. */
-export function MoodBar({ fng, history, source }: { fng: FearGreed | null; history: FearGreedPoint[]; source: DataSource }) {
-  const [open, setOpen] = useState(false);
-  if (!fng) return null;
-  const copy = moodCopy(fng.value);
-  return (
-    <>
-      <button
-        type="button"
-        onClick={() => setOpen(true)}
-        className="block w-full px-5 pb-3 pt-1 text-left"
-        aria-label={`Market mood: ${fng.label}, ${fng.value} out of 100. ${copy.line} Tap for details.`}
-      >
-        <div className="flex items-baseline justify-between gap-2">
-          <span className="text-[13px] font-semibold text-paper-50">
-            {fng.label} <span className="tabular-nums">· {fng.value}</span>
-          </span>
-          <span className={`truncate text-[12px] font-semibold ${copy.tone}`}>{copy.tag}</span>
-        </div>
-        <div className="relative mt-1.5 h-2 rounded-full" style={{ background: MOOD_GRADIENT, opacity: 0.85 }}>
-          <Marker value={fng.value} />
-        </div>
-        <div className="mt-1 flex justify-between text-[10.5px] text-paper-500">
-          <span>Fear = better entries</span>
-          <span>{source === 'mock' ? 'demo mood' : 'crypto Fear & Greed'}</span>
-          <span>Greed = patience</span>
-        </div>
-      </button>
-      <MoodSheet open={open} onClose={() => setOpen(false)} fng={fng} history={history} />
-    </>
   );
 }
 
@@ -86,11 +53,11 @@ function MoodHistory({ history }: { history: FearGreedPoint[] }) {
   );
 }
 
-function MoodSheet({ open, onClose, fng, history }: { open: boolean; onClose: () => void; fng: FearGreed; history: FearGreedPoint[] }) {
+export function MoodSheet({ open, onClose, fng, history }: { open: boolean; onClose: () => void; fng: FearGreed; history: FearGreedPoint[] }) {
   const copy = moodCopy(fng.value);
   return (
-    <BottomSheet open={open} onClose={onClose} title="Market mood">
-      <h2 className="text-xl font-bold text-paper-50">Market mood · {fng.value}</h2>
+    <BottomSheet open={open} onClose={onClose} title="Crypto mood">
+      <h2 className="text-xl font-bold text-paper-50">Crypto mood · {fng.value}</h2>
       <p className={`mt-0.5 text-[14px] font-semibold ${copy.tone}`}>
         {fng.label} — {copy.tag.toLowerCase()}
       </p>
@@ -113,14 +80,13 @@ function MoodSheet({ open, onClose, fng, history }: { open: boolean; onClose: ()
           and networks often go on sale — that’s biscuit weather for a patient buyer.
         </p>
         <p>
-          The engine listens too: in <span className="text-ribbon-300">Extreme Fear (≤ 25)</span> crypto tiers need a 5-point
+          The engine listens too: in <span className="text-cornflower-300">Extreme Fear (≤ 25)</span> crypto tiers need a 5-point
           smaller discount; in <span className="text-mist-200">Extreme Greed (≥ 75)</span> they need 5 points more. Stocks are
           judged on their own numbers.
         </p>
         <p className="text-[12.5px] text-paper-400">
           Source: the free Crypto Fear &amp; Greed Index from alternative.me (volatility, momentum, social and search
-          signals). There’s no free stock-market equivalent, so it doubles as a general mood proxy. Mood is context, not a
-          buy signal.
+          signals). For stocks, the market-weather drawer reads the S&amp;P 500 itself. Mood is context, not a buy signal.
         </p>
       </div>
     </BottomSheet>

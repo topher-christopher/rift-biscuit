@@ -14,7 +14,8 @@ export interface BakeReport {
   mood: { average: number; label: string; days: number; points: FearGreedPoint[] } | null;
   tierCounts: Record<Badge, number>;
   best: Array<{ symbol: string; badge: Badge; discountPct: number | null }>;
-  ribbons: string[];
+  /** Golden Biscuits on the tray right now */
+  golden: string[];
   secured: {
     total: number;
     bySymbol: Array<{ symbol: string; count: number }>;
@@ -99,7 +100,7 @@ export function bakeReport({
       .filter((e) => e.badge !== 'STILL_BAKING')
       .slice(0, 3)
       .map((e) => ({ symbol: e.symbol, badge: e.badge, discountPct: e.discountPct })),
-    ribbons: tray.filter((e) => e.badge === 'BLUE_RIBBON').map((e) => e.symbol),
+    golden: tray.filter((e) => e.badge === 'GOLDEN_BISCUIT').map((e) => e.symbol),
     secured: {
       total: logs.length,
       bySymbol: [...counts.entries()].map(([symbol, count]) => ({ symbol, count })).sort((a, b) => b.count - a.count),

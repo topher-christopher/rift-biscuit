@@ -16,6 +16,8 @@ export interface VerdictContext {
   sma200: number | null;
   drawdownPct: number | null;
   dreamEntryPrice: number | null;
+  /** Price sits just above your Dream Entry (within the warm band) */
+  nearDream?: boolean;
 }
 
 const pct = (x: number) => `${Math.round(Math.abs(x) * 100)}%`;
@@ -79,22 +81,17 @@ export function priceVerdict(ctx: VerdictContext): string {
 
   const thing = s.kind === 'stock' ? 'business' : 'network';
   let second: string;
-  if (badge === 'BLUE_RIBBON') {
+  if (badge === 'GOLDEN_BISCUIT') {
     second =
       badgeSource === 'dream'
         ? 'You set that as your dream price and it’s here — a calm moment to put spare cash to work.'
-        : `That’s a rare, capitulation-level discount on a proven ${thing} — a Blue Ribbon entry worth risking it for.`;
-  } else if (badge === 'GOLDEN_BISCUIT') {
-    if (badgeSource === 'dream') {
-      second = 'That’s within a whisker of your Dream Entry — a strong spot to add if you have spare cash.';
-    } else if (qualityCapped) {
-      second = 'A deep discount, but the business isn’t proven enough for a Blue Ribbon — still a strong entry.';
-    } else {
-      second = `That’s a genuine discount on a proven ${thing} — the kind of fat pitch Buffett waits for.`;
-    }
+        : `That’s a genuine discount on a proven ${thing} — the kind of fat pitch Buffett waits for.`;
   } else if (badge === 'WARM_BISCUIT') {
     if (badgeSource === 'dream') {
-      second = 'Still above your Dream Entry — fine for a small routine add while you wait for your price.';
+      second =
+        ctx.nearDream
+          ? 'That’s within a whisker of your Dream Entry — fine for a routine add while you wait for your price.'
+          : 'Still above your Dream Entry — fine for a small routine add while you wait for your price.';
     } else if (qualityCapped) {
       second = 'The price looks cheap, but the quality isn’t proven enough to call it golden — small, steady adds only.';
     } else if ((discountPct ?? 0) > 0.02) {

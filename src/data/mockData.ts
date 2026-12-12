@@ -25,6 +25,8 @@ interface MockSpec {
 }
 
 const SPECS: Record<string, MockSpec> = {
+  // The market's pulse (market-weather drawer): a mild pullback from a summer high.
+  SPY: { price: 590, startRatio: 0.9, peakRatio: 1.065, peakAt: 0.8, vol: 0.008 },
   AAPL: { price: 238, startRatio: 0.9, peakRatio: 1.06, peakAt: 0.8, vol: 0.012,
     fundamentals: { pe: 35, peMedian5y: 28, grossMargin: 46.5, operatingMargin: 31.5, netMargin: 24.3, roe: 150, revenueGrowth: 5.9, debtToEquity: 1.5 } },
   MSFT: { price: 470, startRatio: 0.95, peakRatio: 1.12, peakAt: 0.55, vol: 0.011,
@@ -213,9 +215,37 @@ function buildHistory(symbol: string, kind: AssetKind, spec: MockSpec, now: numb
   return days.slice(0, closes.length).map((t, i) => ({ t, close: closes[i] }));
 }
 
+/**
+ * Rough demo prices for tickers that aren't on the quality list (Pies holdings and watchlist), so
+ * demo mode shows plausible weights. ILLUSTRATIVE ONLY — a Finnhub key replaces them with live
+ * quotes. These get a price, not a valuation: no fundamentals, so no tier is trusted from them.
+ */
+export const DEMO_PRICE_HINTS: Record<string, number> = {
+  SPY: 590,
+  BA: 210,
+  DECK: 105,
+  DRI: 190,
+  EAT: 130,
+  IOVA: 3.2,
+  NOW: 180,
+  RCL: 260,
+  UBER: 85,
+  INTU: 650,
+  MRVL: 85,
+  SCHG: 31.5,
+  VT: 136,
+  SWPPX: 16.9,
+  SCHO: 24.7,
+};
+
+/** Demo data good enough to judge an entry (curated fundamentals + shaped history). */
+export const isCuratedDemo = (symbol: string) => symbol in SPECS;
+/** Demo data good enough to show a price (curated, or a price hint). */
+export const hasDemoPrice = (symbol: string) => symbol in SPECS || symbol in DEMO_PRICE_HINTS;
+
 export function mockSnapshot(symbol: string, kind: AssetKind, now = Date.now()): AssetSnapshot {
   const spec: MockSpec =
-    SPECS[symbol] ?? { price: 100, startRatio: 0.9, peakRatio: 1.15, peakAt: 0.5, vol: 0.015 };
+    SPECS[symbol] ?? { price: DEMO_PRICE_HINTS[symbol] ?? 100, startRatio: 0.9, peakRatio: 1.15, peakAt: 0.5, vol: 0.015 };
   const history = buildHistory(symbol, kind, spec, now);
   const closes = history.map((p) => p.close);
   const today = startOfDay(now);

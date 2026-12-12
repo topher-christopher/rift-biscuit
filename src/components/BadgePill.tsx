@@ -15,20 +15,11 @@ interface TierStyle {
 }
 
 export const TIER: Record<Badge, TierStyle> = {
-  BLUE_RIBBON: {
-    name: 'Blue Ribbon',
-    sub: 'Dream Entry',
-    short: 'Blue Ribbon',
-    pill: 'border-ribbon-400/60 bg-ribbon-900 text-ribbon-100 ribbon-sheen',
-    text: 'text-ribbon-300',
-    glyph: 'text-ribbon-300',
-    hex: '#8aaef5',
-  },
   GOLDEN_BISCUIT: {
     name: 'Golden Biscuit',
     sub: 'Amazing Entry',
     short: 'Golden',
-    pill: 'border-sage-500/60 bg-sage-900 text-sage-100',
+    pill: 'border-sage-500/60 bg-sage-900 text-sage-100 golden-sheen',
     text: 'text-sage-300',
     glyph: 'text-frost-300',
     hex: '#7fc49f',
@@ -55,17 +46,10 @@ export const TIER: Record<Badge, TierStyle> = {
 
 export const badgeTextColor = (badge: Badge) => TIER[badge].text;
 
-/** A shape travels with every tier so meaning never relies on color alone: rosette · star · half · ring */
+/** A shape travels with every tier so meaning never relies on color alone: star · half · ring */
 export function TierGlyph({ badge, className = 'h-3 w-3' }: { badge: Badge; className?: string }) {
   return (
     <svg viewBox="0 0 12 12" className={`${className} shrink-0 ${TIER[badge].glyph}`} aria-hidden="true">
-      {badge === 'BLUE_RIBBON' && (
-        <>
-          <path d="M3.9 6.9 2.7 11.6 4.5 10.6 5.6 11.9 6.4 7.6ZM8.1 6.9 9.3 11.6 7.5 10.6 6.4 11.9 5.6 7.6Z" fill="currentColor" opacity=".8" />
-          <circle cx="6" cy="4.7" r="4.1" fill="currentColor" />
-          <circle cx="6" cy="4.7" r="2.3" fill="none" stroke="#111315" strokeOpacity=".4" strokeWidth=".8" />
-        </>
-      )}
       {badge === 'GOLDEN_BISCUIT' && <path d="M6 .6 7.4 4.6 11.4 6 7.4 7.4 6 11.4 4.6 7.4.6 6 4.6 4.6Z" fill="currentColor" />}
       {badge === 'WARM_BISCUIT' && (
         <>

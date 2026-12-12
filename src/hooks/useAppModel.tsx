@@ -1,13 +1,12 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, type ReactNode } from 'react';
 import { QUOTE_TTL_MS } from '../config/env';
-import { metaForHold, UNIVERSE } from '../data/universe';
+import { MARKET_INDEX, metaForHold, UNIVERSE } from '../data/universe';
 import { daysSince } from '../lib/format';
 import { useStore } from '../lib/store';
 import { aiEnabled, aiStore, enhance, factsHashFor } from '../services/aiEnhancer';
 import type { PlayCandidate } from '../services/bestPlays';
 import { hydrate, marketStore, refreshMarket, registerEvaluator, type MarketState } from '../services/marketData';
 import { userStore, type UserDataState } from '../services/userData';
-import { profitPlan, type ProfitPlan } from '../services/profitPlan';
 import { evaluateAsset } from '../services/valuationEngine';
 import type { AssetMeta, Evaluation, Hold } from '../types';
 
@@ -20,8 +19,6 @@ interface AppModel {
   evaluations: Record<string, Evaluation>;
   /** Everything Invest / Compare needs per asset, including your bag size */
   candidates: Record<string, PlayCandidate>;
-  /** Profit plan for every non-watchlist hold */
-  profitPlans: Record<string, ProfitPlan>;
   /** Most recent "Secured the Biscuit" per symbol (ISO) */
   lastSecured: Record<string, string>;
   refresh: (force?: boolean) => void;
@@ -35,11 +32,12 @@ export function AppModelProvider({ children }: { children: ReactNode }) {
   const market = useStore(marketStore);
   const user = useStore(userStore);
   const ai = useStore(aiStore);
-  const { holds, settings, addLogs, profile } = user.data;
+  const { holds, settings, addLogs } = user.data;
 
   const metas = useMemo(() => {
     const map = new Map<string, AssetMeta>(UNIVERSE.map((m) => [m.symbol, m]));
     for (const h of holds) if (!map.has(h.symbol)) map.set(h.symbol, metaForHold(h));
+    if (!map.has(MARKET_INDEX.symbol)) map.set(MARKET_INDEX.symbol, MARKET_INDEX);
     return [...map.values()];
   }, [holds]);
 
@@ -109,16 +107,6 @@ export function AppModelProvider({ children }: { children: ReactNode }) {
     return out;
   }, [metas, rawEvaluations, holdBySymbol, lastSecured]);
 
-  const profitPlans = useMemo(() => {
-    const out: Record<string, ProfitPlan> = {};
-    for (const h of holds) {
-      const ev = rawEvaluations[h.symbol];
-      if (!ev || h.bag === 'WATCHLIST') continue;
-      out[h.symbol] = profitPlan({ hold: h, ev, taxShortPct: profile.taxShortPct, taxLongPct: profile.taxLongPct });
-    }
-    return out;
-  }, [holds, rawEvaluations, profile.taxShortPct, profile.taxLongPct]);
-
   const requestEnhance = useCallback(
     (symbol: string) => {
       const meta = metaBySymbol[symbol];
@@ -166,7 +154,6 @@ export function AppModelProvider({ children }: { children: ReactNode }) {
     holdBySymbol,
     evaluations,
     candidates,
-    profitPlans,
     lastSecured,
     refresh: (force = false) => void refreshMarket(metas, { force }),
     requestEnhance,

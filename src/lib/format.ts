@@ -12,6 +12,32 @@ export function formatPrice(n: number | null | undefined): string {
   });
 }
 
+/** Dollar amounts (portfolio values, trims, deposits): whole dollars unless small. */
+export function formatMoney(n: number | null | undefined, { cents = false }: { cents?: boolean } = {}): string {
+  if (n == null || !Number.isFinite(n)) return '—';
+  const showCents = cents || Math.abs(n) < 100;
+  const s = Math.abs(n).toLocaleString('en-US', {
+    minimumFractionDigits: showCents ? 2 : 0,
+    maximumFractionDigits: showCents ? 2 : 0,
+  });
+  return `${n < 0 ? '−' : ''}$${s}`;
+}
+
+/** Share / coin quantities: whole shares stay whole; fractions keep up to 6 significant digits. */
+export function formatQty(n: number | null | undefined): string {
+  if (n == null || !Number.isFinite(n)) return '—';
+  if (Number.isInteger(n)) return n.toLocaleString('en-US');
+  const abs = Math.abs(n);
+  const digits = abs >= 100 ? 2 : abs >= 1 ? 4 : Math.min(8, Math.max(4, 1 - Math.floor(Math.log10(abs)) + 4));
+  return Number(n.toFixed(digits)).toLocaleString('en-US', { maximumFractionDigits: digits });
+}
+
+/** "1 share", "2 shares", "0.5 coins" */
+export function qtyWord(n: number, crypto: boolean): string {
+  const one = n === 1;
+  return crypto ? (one ? 'coin' : 'coins') : one ? 'share' : 'shares';
+}
+
 export function formatPct(n: number | null | undefined, digits = 1, signed = true): string {
   if (n == null || !Number.isFinite(n)) return '—';
   const s = Math.abs(n).toFixed(digits);

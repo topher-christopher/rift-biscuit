@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useAppModel } from '../hooks/useAppModel';
+import { useStore } from '../lib/store';
 import { bakeReport } from '../services/bakeReport';
+import { pieBuyEvents, portfolioStore } from '../services/portfolioData';
 import { canShareFiles, renderBakeReport, renderRecipeCard, saveImage, shareImage } from '../services/shareCards';
 import { BottomSheet } from './BottomSheet';
 
@@ -12,6 +14,7 @@ export type ShareTarget = { type: 'recipe'; symbol: string } | { type: 'report' 
  */
 export function ShareSheet({ target, onClose }: { target: ShareTarget; onClose: () => void }) {
   const { metaBySymbol, evaluations, market, user, metas } = useAppModel();
+  const { data: pies } = useStore(portfolioStore);
   const [includeSecures, setIncludeSecures] = useState(true);
   const [blob, setBlob] = useState<Blob | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -40,7 +43,7 @@ export function ShareSheet({ target, onClose }: { target: ShareTarget; onClose: 
           })()
         : renderBakeReport({
             report: bakeReport({
-              addLogs: user.data.addLogs,
+              addLogs: [...user.data.addLogs, ...pieBuyEvents(pies.positions)],
               fearGreedHistory: market.fearGreedHistory,
               evaluations: Object.values(evaluations),
               traySymbols: new Set(metas.filter((m) => m.inDiscovery).map((m) => m.symbol)),

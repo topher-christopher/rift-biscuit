@@ -1,23 +1,22 @@
 import { useEffect, useState } from 'react';
-import { holdFromMeta } from '../data/universe';
 import { useAppModel } from '../hooks/useAppModel';
-import { formatPct, formatPrice, isoDate, relativeTime } from '../lib/format';
+import { formatMoney, formatPct, formatPrice, relativeTime } from '../lib/format';
 import { aiEnabled } from '../services/aiEnhancer';
 import { MOAT_LABEL } from '../services/buffett';
 import { ensureNews } from '../services/marketData';
-import { addHold, addNote, removeHold, setBag, setDreamEntry, updateHold } from '../services/userData';
-import type { BagSize, EarningsCheck } from '../types';
+import { addNote, setDreamEntry } from '../services/userData';
+import type { EarningsCheck } from '../types';
+import { usePortfolio } from '../hooks/usePortfolio';
+import { PIE_LABEL, ROLE_LABEL } from '../engine/restructureEngine';
+import { addToWatchlist } from '../services/portfolioData';
 import { discountText } from './AssetCard';
 import { BadgePill, badgeTextColor, TIER } from './BadgePill';
 import { BottomSheet } from './BottomSheet';
 import { DonenessGauge } from './DonenessGauge';
-import { BAG, BagPicker } from './BagPicker';
 import { BuffettFitCard, BuffettMoatCheck, FitChip } from './BuffettLens';
 import { ByTheNumbers } from './ByTheNumbers';
 import { NoteFeed } from './NoteFeed';
 import { PriceChart } from './PriceChart';
-import { EntryEditor, ProfitPlanCard } from './ProfitPlanCard';
-import { SecureButton } from './SecureButton';
 import { StatsDrawer } from './StatsDrawer';
 
 function EarningsCard({ check }: { check: EarningsCheck }) {
@@ -55,27 +54,29 @@ export function AssetDetailSheet({
   onClose,
   onShare,
   onCompare,
+  onShowInPies,
+  onAddLots,
 }: {
   symbol: string | null;
   onClose: () => void;
   onShare: (symbol: string) => void;
   onCompare: (symbol: string) => void;
+  /** Jump to this ticker's card on the Pies tab */
+  onShowInPies: (symbol: string) => void;
+  /** Open the Pies add sheet with this ticker filled in */
+  onAddLots: (symbol: string) => void;
 }) {
-  const { evaluations, metaBySymbol, holdBySymbol, market, user, profitPlans, requestEnhance } = useAppModel();
+  const { evaluations, metaBySymbol, market, user, requestEnhance } = useAppModel();
   const [noteDraft, setNoteDraft] = useState('');
   const [dreamDraft, setDreamDraft] = useState('');
-  const [addBag, setAddBag] = useState<BagSize>('WATCHLIST');
 
   const meta = symbol ? metaBySymbol[symbol] : undefined;
   const ev = symbol ? evaluations[symbol] : undefined;
   const snap = symbol ? market.snapshots[symbol] : undefined;
-  const hold = symbol ? holdBySymbol[symbol] : undefined;
   const settings = symbol ? user.data.settings[symbol] : undefined;
-  const plan = symbol ? profitPlans[symbol] : undefined;
 
   useEffect(() => {
     setNoteDraft('');
-    setAddBag('WATCHLIST');
     setDreamDraft(settings?.dreamEntryPrice ? String(settings.dreamEntryPrice) : '');
     if (!symbol) return;
     const m = metaBySymbol[symbol];
@@ -178,7 +179,6 @@ export function AssetDetailSheet({
               history={snap.history}
               ideal={ev.idealEntryPrice}
               idealLabel={ev.badgeSource === 'dream' ? 'Dream' : 'Golden'}
-              ribbon={ev.badgeSource === 'dream' ? null : ev.ribbonEntryPrice}
               approx={snap.historyApprox}
             />
           </section>
@@ -189,65 +189,8 @@ export function AssetDetailSheet({
 
           <BuffettMoatCheck check={ev.moatCheck} thesis={ev.explanations.longTermThesis} />
 
-          {/* ---- your bag & profits ---- */}
-          <section className="rounded-3xl border border-ink-700 p-4" aria-label="Your bag">
-            <h3 className="text-[15px] font-bold text-paper-50">{hold ? 'Your bag & profits' : 'Add to My Holds'}</h3>
-            <p className="mt-0.5 text-[12.5px] leading-snug text-paper-400">
-              No amounts — just the size of your bag. Best plays favour small bags you’re building and skip fat bags unless it’s a Blue
-              Ribbon.
-            </p>
-            <div className="mt-3">
-              <BagPicker
-                value={hold ? hold.bag : addBag}
-                onChange={(b) => (hold ? setBag(hold.symbol, b) : setAddBag(b))}
-                showHints
-                label={`Your bag for ${meta.symbol}`}
-              />
-            </div>
-            {hold ? (
-              <>
-                <div className="mt-3 flex items-center justify-between gap-2">
-                  <span className="text-[12.5px] text-paper-400">{hold.bag === 'WATCHLIST' ? 'Bought your first shares?' : 'Added today?'}</span>
-                  <SecureButton
-                    symbol={hold.symbol}
-                    onSecure={
-                      hold.bag === 'WATCHLIST'
-                        ? () => updateHold(hold.symbol, { bag: 'SMALL_BAG', boughtAt: hold.boughtAt ?? isoDate(new Date()) })
-                        : undefined
-                    }
-                    onUndo={hold.bag === 'WATCHLIST' ? () => updateHold(hold.symbol, { bag: 'WATCHLIST', boughtAt: hold.boughtAt ?? null }) : undefined}
-                  />
-                </div>
-                {hold.bag !== 'WATCHLIST' && (
-                  <>
-                    <div className="label mt-5 mb-2">Your entry</div>
-                    <EntryEditor hold={hold} />
-                    {plan && (
-                      <>
-                        <div className="label mt-5 mb-2">Profit plan</div>
-                        <ProfitPlanCard plan={plan} price={snap.price} />
-                      </>
-                    )}
-                  </>
-                )}
-                <button
-                  type="button"
-                  className="btn-ghost mt-3 w-full text-[13px] text-paper-400"
-                  onClick={() => {
-                    if (window.confirm(`Remove ${hold.symbol} from My Holds? Your notes and Dream Entry are kept.`)) {
-                      removeHold(hold.symbol);
-                    }
-                  }}
-                >
-                  Remove from My Holds
-                </button>
-              </>
-            ) : (
-              <button type="button" className="btn-primary mt-3 w-full" onClick={() => addHold(holdFromMeta(meta, addBag))}>
-                + Add {meta.symbol} to {addBag === 'WATCHLIST' ? 'my watchlist' : `My Holds as a ${BAG[addBag].label.toLowerCase()}`}
-              </button>
-            )}
-          </section>
+          {/* ---- in your pies ---- */}
+          <InYourPies symbol={meta.symbol} kind={meta.kind} name={meta.name} coingeckoId={meta.coingeckoId} onShow={onShowInPies} onAddLots={onAddLots} />
 
           {/* ---- Dream Entry ---- */}
           <section className="rounded-3xl border border-frost-800/70 p-4">
@@ -256,8 +199,8 @@ export function AssetDetailSheet({
               {ev.dreamEntryPrice && <span className="text-[12px] text-frost-200">overrides the engine</span>}
             </div>
             <p className="mt-1 text-[12.5px] leading-snug text-paper-400">
-              Your no-brainer price. At or below it the badge turns <span className={TIER.BLUE_RIBBON.text}>Blue Ribbon</span>;
-              within 8% above it, <span className={TIER.GOLDEN_BISCUIT.text}>Golden</span>.
+              Your no-brainer price. At or below it the badge turns <span className={TIER.GOLDEN_BISCUIT.text}>Golden</span>;
+              within 8% above it, <span className={TIER.WARM_BISCUIT.text}>Warm</span>.
               {ev.idealEntryPrice && !ev.dreamEntryPrice && <> The engine’s golden line is {formatPrice(ev.idealEntryPrice)}.</>}
             </p>
             <form
@@ -276,7 +219,7 @@ export function AssetDetailSheet({
                   enterKeyHint="done"
                   value={dreamDraft}
                   onChange={(e) => setDreamDraft(e.target.value)}
-                  placeholder={ev.ribbonEntryPrice ? ev.ribbonEntryPrice.toFixed(2) : 'e.g. 120'}
+                  placeholder={ev.idealEntryPrice ? ev.idealEntryPrice.toFixed(2) : 'e.g. 120'}
                   className="field pl-8 tabular-nums"
                   aria-label="Dream entry price"
                 />
@@ -318,5 +261,78 @@ export function AssetDetailSheet({
         </div>
       )}
     </BottomSheet>
+  );
+}
+
+/** Where this ticker sits in your pies — or one tap to start watching it. */
+function InYourPies({
+  symbol,
+  kind,
+  name,
+  coingeckoId,
+  onShow,
+  onAddLots,
+}: {
+  symbol: string;
+  kind: 'stock' | 'crypto';
+  name: string;
+  coingeckoId?: string;
+  onShow: (symbol: string) => void;
+  onAddLots: (symbol: string) => void;
+}) {
+  const { report } = usePortfolio();
+  const v = report.views.find((x) => x.p.symbol === symbol && (x.p.pie === 'crypto') === (kind === 'crypto'));
+  return (
+    <section className="rounded-3xl border border-ink-700 p-4" aria-label="In your pies">
+      <h3 className="text-[15px] font-bold text-paper-50">{v ? (v.watch ? 'On your watchlist' : 'In your pies') : 'Not in your pies yet'}</h3>
+      {v ? (
+        <>
+          <p className="mt-1 text-[13px] leading-snug text-paper-300">
+            {PIE_LABEL[v.p.pie].name} · {ROLE_LABEL[v.p.role]}
+            {v.targetShare != null ? ` · target ${Math.round(v.targetShare * 100)}% of the pie` : ''}
+          </p>
+          {!v.watch && (
+            <dl className="mt-3 grid grid-cols-3 gap-2 text-[12px]">
+              <div>
+                <dt className="text-paper-500">{kind === 'crypto' ? 'Coins' : 'Shares'}</dt>
+                <dd className="font-semibold tabular-nums text-paper-50">{v.lots.shares > 0 ? v.lots.shares.toLocaleString('en-US', { maximumFractionDigits: 6 }) : '—'}</dd>
+              </div>
+              <div>
+                <dt className="text-paper-500">Value</dt>
+                <dd className="font-semibold tabular-nums text-paper-50">{v.value > 0 ? formatMoney(v.value) : '—'}</dd>
+              </div>
+              <div>
+                <dt className="text-paper-500">Now / target</dt>
+                <dd className="font-semibold tabular-nums text-paper-50">
+                  {Math.round(v.pieWeight * 100)}%{v.targetShare != null ? ` / ${Math.round(v.targetShare * 100)}%` : ''}
+                </dd>
+              </div>
+            </dl>
+          )}
+          <p className="mt-2 text-[12px] leading-snug text-paper-500">
+            {v.watch
+              ? 'Spare cash can go here when the price is right — the planner on Pies decides.'
+              : v.lots.costKnown
+                ? `Average cost ${formatPrice(v.lots.avgCost)} · ${v.multiple?.toFixed(2)}× — sell ladder and tax timing live on its Pies card.`
+                : 'Add your average cost on its Pies card to unlock gains, the sell ladder and tax timing.'}
+          </p>
+          <button type="button" className="btn-quiet mt-3 w-full text-[14px]" onClick={() => onShow(symbol)}>
+            Show in Pies
+          </button>
+        </>
+      ) : (
+        <>
+          <p className="mt-1 text-[13px] leading-snug text-paper-400">Watch it for a good entry, or add the lots you already own.</p>
+          <div className="mt-3 grid grid-cols-2 gap-2">
+            <button type="button" className="btn-primary text-[14px]" onClick={() => addToWatchlist(symbol, kind, name, coingeckoId)}>
+              + Watchlist
+            </button>
+            <button type="button" className="btn-quiet text-[14px]" onClick={() => onAddLots(symbol)}>
+              I own it
+            </button>
+          </div>
+        </>
+      )}
+    </section>
   );
 }

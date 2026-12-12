@@ -6,9 +6,9 @@
 
 export type AssetKind = 'stock' | 'crypto';
 
-/** The 4-tier valuation scale, best entry first. */
-export type Badge = 'BLUE_RIBBON' | 'GOLDEN_BISCUIT' | 'WARM_BISCUIT' | 'STILL_BAKING';
-export const BADGE_ORDER: Badge[] = ['BLUE_RIBBON', 'GOLDEN_BISCUIT', 'WARM_BISCUIT', 'STILL_BAKING'];
+/** The 3-tier valuation scale, best entry first. Golden Biscuit is the top tier. */
+export type Badge = 'GOLDEN_BISCUIT' | 'WARM_BISCUIT' | 'STILL_BAKING';
+export const BADGE_ORDER: Badge[] = ['GOLDEN_BISCUIT', 'WARM_BISCUIT', 'STILL_BAKING'];
 
 /** How much of a position you have — without a single dollar figure. */
 export type BagSize = 'WATCHLIST' | 'SMALL_BAG' | 'FAT_BAG';
@@ -196,18 +196,14 @@ export interface Evaluation {
   confidence: 'high' | 'medium' | 'low';
   /** + = trading below fair price (a discount), − = premium */
   discountPct: number | null;
-  /** Normalised entry depth: <0 still baking, 0..1 warm, ≥1 golden, ≥ ribbonStrength blue ribbon. Sort key. */
+  /** Normalised entry depth: <0 still baking, 0..1 warm, ≥1 golden. Sort key. */
   entryStrength: number;
-  /** entryStrength at which this asset earns a Blue Ribbon (depends on its thresholds) */
-  ribbonStrength: number;
-  /** 0..1 position on the Doneness Gauge: four equal zones, Still Baking → Blue Ribbon */
+  /** 0..1 position on the Doneness Gauge: three equal zones, Still Baking → Warm → Golden */
   doneness: number;
   /** 0..100 display score */
   valueScore: number;
   /** Golden line: Dream Entry if set, else fair × (1 − golden threshold) */
   idealEntryPrice: number | null;
-  /** Blue Ribbon line: Dream Entry if set, else fair × (1 − ribbon threshold) */
-  ribbonEntryPrice: number | null;
   /** Price at which it turns Warm (fine for routine adds) */
   dcaEntryPrice: number | null;
   dreamEntryPrice: number | null;

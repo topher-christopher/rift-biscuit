@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react';
 import { useAppModel } from '../hooks/useAppModel';
 import { relativeTime } from '../lib/format';
 import type { AssetSnapshot, DataSource } from '../types';
-import { MoodBar } from './MoodBar';
 
 function sourceOf(snaps: AssetSnapshot[]): DataSource {
   if (snaps.some((s) => s.source === 'live')) return 'live';
@@ -40,7 +39,7 @@ export function Header({ onSettings }: { onSettings: () => void }) {
   return (
     <header className="pt-safe sticky top-0 z-30 border-b border-ink-800 bg-ink-900/95 backdrop-blur">
       <div className="mx-auto max-w-lg">
-        <div className="flex items-center justify-between gap-2 px-5 pb-1.5 pt-2.5">
+        <div className="flex items-center justify-between gap-2 px-5 pb-2 pt-2.5">
           <div className="flex min-w-0 items-center gap-2.5">
             <img src="/icon.svg" alt="" className="h-8 w-8 rounded-[9px]" />
             <div className="min-w-0 leading-tight">
@@ -75,7 +74,6 @@ export function Header({ onSettings }: { onSettings: () => void }) {
             </button>
           </div>
         </div>
-        <MoodBar fng={market.fearGreed} history={market.fearGreedHistory} source={market.fearGreedSource} />
       </div>
     </header>
   );
